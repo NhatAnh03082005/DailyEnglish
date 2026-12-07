@@ -1,0 +1,28 @@
+.admin-page { background: #f3f5f8; }
+.admin-overview { display: grid; grid-template-columns: 1.25fr .75fr; gap: 18px; }
+.admin-banner { padding: 26px; color: white; background: linear-gradient(120deg,#172033,#30415f); position: relative; overflow: hidden; }
+.admin-banner::after { content: ""; position: absolute; width: 210px; height: 210px; border: 40px solid rgba(255,255,255,.04); border-radius: 50%; right: -20px; top: -80px; }
+.admin-banner h1 { margin: 0 0 8px; font: 700 28px "DM Sans"; }
+.admin-banner p { color: #aeb9ca; margin: 0; max-width: 570px; line-height: 1.6; }
+.admin-metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 13px; margin-top: 18px; }
+.admin-metric { padding: 16px; color: var(--ink); background: white; }
+.admin-metric strong { display: block; font: 700 23px "DM Sans"; margin-top: 12px; }
+.admin-metric span { color: var(--muted); font-size: 12px; }
+.etl-flow { padding: 20px; }
+.flow-step { display: flex; gap: 13px; position: relative; padding-bottom: 18px; }
+.flow-step:last-child { padding-bottom: 0; }
+.flow-step:not(:last-child)::after { content: ""; width: 2px; background: var(--line); position: absolute; top: 35px; bottom: 4px; left: 16px; }
+.flow-num { width: 34px; height: 34px; border-radius: 10px; background: #eef1f6; display: grid; place-items: center; font-size: 12px; font-weight: 800; z-index: 1; flex: 0 0 auto; }
+.flow-step.done .flow-num { background: var(--green-soft); color: var(--green); }
+.flow-step.current .flow-num { background: var(--toeic); color: white; }
+.flow-step strong { display: block; font-size: 13px; margin-top: 1px; }
+.flow-step span { color: var(--muted); font-size: 11px; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { text-align: left; color: #8c96a6; background: #fafbfc; font-size: 11px; letter-spacing: .03em; text-transform: uppercase; padding: 12px 15px; border-bottom: 1px solid var(--line); }
+.data-table td { padding: 14px 15px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.data-table tr:last-child td { border: 0; }
+.job-source { display: flex; align-items: center; gap: 9px; }
+.source-logo { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: white; font-weight: 800; font-size: 11px; }
+.source-logo.study4 { background: #3478db; }
+.source-logo.dol { background: #db343e; }
+

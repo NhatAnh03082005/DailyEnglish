@@ -1,0 +1,6 @@
+/* Flashcards and quiz */
+.study-page { min-height: 100vh; background: radial-gradient(circle at 50% 0,#eef3ff 0,#f6f7fb 42%); padding: 24px; }
+.study-top { max-width: 1050px; margin: 0 auto 26px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.study-progress { flex: 1; height: 8px; border-radius: 8px; background: #e2e7ef; overflow: hidden; max-width: 620px; }
+.study-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,var(--toeic),var(--violet)); }
+.study-count { font-weight: 800; color: var(--muted); font-size: 13px; }

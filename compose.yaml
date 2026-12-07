@@ -1,0 +1,66 @@
+name: dailyenglish
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: dailyenglish_dev
+      POSTGRES_USER: dailyenglish_local
+      POSTGRES_PASSWORD: ${DAILYENGLISH_DOCKER_DB_PASSWORD:-dailyenglish-compose-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DailyEnglish: "Host=db;Port=5432;Database=dailyenglish_dev;Username=dailyenglish_local;Password=${DAILYENGLISH_DOCKER_DB_PASSWORD:-dailyenglish-compose-local}"
+      Auth__FrontendOrigin: http://localhost:${DAILYENGLISH_WEB_PORT:-3000}
+      DailyEnglishSeed__Password: ${DAILYENGLISH_DOCKER_SEED_PASSWORD:-B1-local-demo-A7-only}
+    ports:
+      - "127.0.0.1:${DAILYENGLISH_API_PORT:-5000}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "2", "http://127.0.0.1:8080/health/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build: ./apps/web
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      DAILYENGLISH_AUTH_MODE: backend
+      BACKEND_API_ORIGIN: http://api:8080
+      AUTH_FRONTEND_ORIGIN: http://localhost:${DAILYENGLISH_WEB_PORT:-3000}
+      NEXT_PUBLIC_USE_API_MOCKS: "true"
+    ports:
+      - "127.0.0.1:${DAILYENGLISH_WEB_PORT:-3000}:3000"
+    develop:
+      watch:
+        - action: sync
+          path: ./apps/web/src
+          target: /app/src
+        - action: sync
+          path: ./apps/web/public
+          target: /app/public
+        - action: rebuild
+          path: ./apps/web/package.json
+        - action: rebuild
+          path: ./apps/web/package-lock.json
+        - action: rebuild
+          path: ./apps/web/next.config.ts
+
+volumes:
+  postgres-data:

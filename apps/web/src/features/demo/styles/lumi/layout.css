@@ -1,0 +1,22 @@
+/* Pet and leaderboards */
+.pet-stage-card { min-height: 520px; padding: 28px; background: linear-gradient(155deg,#fbfaff,#edf3ff); position: relative; overflow: hidden; }
+.pet-room { min-height: 340px; display: grid; place-items: center; position: relative; }
+.pet-room::before { content: ""; position: absolute; width: 360px; height: 140px; border-radius: 50%; background: rgba(92,115,190,.10); bottom: 28px; filter: blur(3px); }
+.pet-room svg { width: 270px; height: 270px; position: relative; filter: drop-shadow(0 20px 18px rgba(58,47,104,.19)); }
+.floating-item { position: absolute; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: rgba(255,255,255,.85); box-shadow: var(--shadow-md); font-size: 24px; animation: float 3s ease-in-out infinite; }
+.floating-item.i1 { left: 9%; top: 22%; }
+.floating-item.i2 { right: 8%; top: 30%; animation-delay: -.8s; }
+@keyframes float { 50% { transform: translateY(-8px) rotate(3deg); } }
+.evolution { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 20px; }
+.evo-stage { text-align: center; flex: 1; position: relative; }
+.evo-stage:not(:last-child)::after { content: ""; height: 2px; background: #dfe3ec; position: absolute; left: 65%; right: -35%; top: 18px; }
+.evo-dot { width: 36px; height: 36px; border-radius: 50%; margin: 0 auto 8px; background: #e8ebf1; display: grid; place-items: center; font-size: 15px; position: relative; z-index: 1; }
+.evo-stage.done .evo-dot { background: var(--violet); color: white; }
+.evo-stage.current .evo-dot { background: white; color: var(--violet); border: 3px solid var(--violet); box-shadow: 0 0 0 5px var(--violet-soft); }
+.evo-stage span { font-size: 10px; color: var(--muted); }
+.item-shop { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.shop-item { min-height: 128px; border: 1px solid var(--line); border-radius: 14px; padding: 13px; text-align: center; background: white; position: relative; }
+.shop-emoji { font-size: 35px; height: 52px; display: grid; place-items: center; }
+.shop-item strong { display: block; font-size: 12px; }
+.shop-item small { color: var(--muted); font-size: 10px; }
+.shop-item.locked { background: #f7f8fa; color: #939baa; }

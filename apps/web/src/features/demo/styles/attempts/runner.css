@@ -1,0 +1,26 @@
+/* Exam runner */
+.exam-shell { min-height: 100vh; background: #f3f5f8; }
+.exam-top { height: 70px; background: white; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0 24px; }
+.exam-brand { display: flex; align-items: center; gap: 12px; min-width: 260px; }
+.exam-brand .brand-mark { width: 34px; height: 34px; }
+.exam-title strong { display: block; font-size: 13px; }
+.exam-title span { color: var(--muted); font-size: 11px; }
+.save-state { color: var(--green); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+.exam-time { display: flex; align-items: center; gap: 9px; font: 700 19px "DM Sans"; padding: 8px 13px; background: #fff5ef; color: #ba541e; border-radius: 11px; }
+.exam-layout { display: grid; grid-template-columns: 235px minmax(0,1fr); min-height: calc(100vh - 70px); }
+.question-nav { background: white; border-right: 1px solid var(--line); padding: 20px 16px; position: sticky; top: 70px; height: calc(100vh - 70px); overflow: auto; }
+.question-nav h3 { margin: 0 0 6px; font: 700 15px "DM Sans"; }
+.question-nav p { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+.question-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 7px; }
+.qnum { aspect-ratio: 1; min-width: 32px; border-radius: 8px; border: 1px solid var(--line-strong); background: #fff; color: #626c7d; font-weight: 700; cursor: pointer; font-size: 12px; }
+.qnum.done { background: var(--toeic-soft); border-color: #a9c2f9; color: var(--toeic-dark); }
+.qnum.active { background: var(--toeic); color: white; border-color: var(--toeic); }
+.qnum.flagged { box-shadow: inset 0 -3px var(--gold); }
+.nav-legend { display: grid; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.legend-item { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+.legend-box { width: 18px; height: 18px; border: 1px solid var(--line-strong); border-radius: 5px; }
+.legend-box.done { background: var(--toeic-soft); border-color: #a9c2f9; }
+.legend-box.flagged { border-bottom: 3px solid var(--gold); }
+.exam-content { padding: 24px; min-width: 0; }
+.exam-workspace { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1.12fr) minmax(360px,.88fr); gap: 18px; }
+.passage-card, .question-card { min-height: calc(100vh - 118px); }

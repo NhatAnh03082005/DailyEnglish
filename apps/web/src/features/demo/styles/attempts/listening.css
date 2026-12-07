@@ -1,0 +1,10 @@
+.audio-card { padding: 20px; margin-bottom: 18px; background: linear-gradient(135deg,#172033,#2a3853); color: white; border: 0; }
+.audio-top { display: flex; align-items: center; gap: 14px; }
+.play-btn { width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; color: var(--toeic); display: grid; place-items: center; cursor: pointer; }
+.audio-info { flex: 1; }
+.audio-info strong { display: block; font-size: 14px; }
+.audio-info small { opacity: .65; }
+.waveform { height: 36px; display: flex; align-items: center; gap: 3px; flex: 1; }
+.waveform i { width: 3px; background: #6f7e99; border-radius: 3px; }
+.waveform i.played { background: #70a2ff; }
+

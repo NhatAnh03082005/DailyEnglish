@@ -1,0 +1,9 @@
+.mistake-card { padding: 21px; }
+.mistake-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.mistake-card h3 { margin: 0; font: 700 16px/1.5 "DM Sans"; }
+.answer-review { margin-top: 14px; display: grid; gap: 8px; }
+.review-option { padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 13px; display: flex; justify-content: space-between; gap: 10px; }
+.review-option.wrong { color: #b52b34; background: var(--ielts-soft); border-color: #f2bdc0; }
+.review-option.correct { color: #147a52; background: var(--green-soft); border-color: #bde5d4; }
+.explanation { margin-top: 15px; padding: 14px; border-left: 3px solid var(--toeic); border-radius: 0 10px 10px 0; background: #f7f9fd; font-size: 13px; color: #4f5a6d; line-height: 1.6; }
+

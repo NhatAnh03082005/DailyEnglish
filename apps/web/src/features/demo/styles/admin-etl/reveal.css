@@ -1,0 +1,8 @@
+/* ETL must be immediately visible; scroll reveal remains user-facing only. */
+.etl-only .reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  transition: none !important;
+}
+

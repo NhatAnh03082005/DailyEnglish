@@ -1,0 +1,22 @@
+.vocab-page .vocab-ring {
+  background: conic-gradient(var(--toeic) 0 var(--mock-score), var(--toeic-soft) var(--mock-score));
+}
+
+.vocab-page.ielts-library .vocab-ring {
+  background: conic-gradient(var(--ielts) 0 var(--mock-score), var(--ielts-soft) var(--mock-score));
+}
+
+.vocab-page .mock-table-scroll .vocab-list-card {
+  min-width: 720px;
+}
+
+.vocab-page .mock-table-scroll .vocab-list-head,
+.vocab-page .mock-table-scroll .vocab-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(160px, 1.4fr) minmax(95px, .65fr) 64px 110px;
+}
+
+.vocab-page .mock-table-scroll .meaning-cell {
+  grid-column: auto;
+}
+

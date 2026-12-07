@@ -1,0 +1,20 @@
+/* Modal, toast, responsive */
+.modal-backdrop { position: fixed; z-index: 80; inset: 0; background: rgba(20,28,45,.56); display: grid; place-items: center; padding: 20px; backdrop-filter: blur(3px); }
+.modal { width: min(520px,100%); background: white; border-radius: 22px; box-shadow: 0 30px 80px rgba(15,25,48,.3); padding: 26px; }
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.modal-head h2 { margin: 0 0 6px; font: 700 24px "DM Sans"; }
+.modal-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.modal-close { border: 0; width: 34px; height: 34px; border-radius: 10px; background: #f1f3f6; cursor: pointer; }
+.target-input { display: flex; align-items: center; gap: 12px; padding: 18px; border-radius: 14px; background: var(--toeic-soft); margin: 16px 0; }
+.target-input input { width: 110px; height: 48px; border: 1px solid #a9c2f7; border-radius: 11px; background: white; text-align: center; font: 800 22px "DM Sans"; color: var(--toeic); outline: 0; }
+.target-input div { flex: 1; }
+.target-input strong { display: block; font-size: 13px; }
+.target-input span { color: var(--muted); font-size: 11px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+#toast-root { position: fixed; z-index: 100; right: 22px; bottom: 22px; display: grid; gap: 10px; }
+.toast { min-width: 280px; max-width: 380px; padding: 14px 16px; border-radius: 13px; background: #172033; color: white; box-shadow: 0 15px 40px rgba(20,28,45,.25); display: flex; align-items: center; gap: 10px; font-size: 13px; animation: toastIn .25s ease; }
+.toast .toast-mark { width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; background: var(--green); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(8px); } }
+.mobile-nav { display: none; }
+.mobile-only { display: none; }
+

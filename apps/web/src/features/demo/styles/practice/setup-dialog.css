@@ -1,0 +1,150 @@
+/* Progressive setup modal. */
+.modal.setup-modal {
+  width: min(650px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 24px;
+}
+.setup-modal .modal-head {
+  margin-bottom: 14px;
+}
+.setup-modal .eyebrow {
+  margin-bottom: 5px;
+}
+.ielts-setup .eyebrow {
+  color: var(--ielts);
+}
+.setup-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f7f9fc;
+}
+.setup-summary > div {
+  min-width: 0;
+  padding: 2px 8px;
+  border-right: 1px solid var(--line);
+}
+.setup-summary > div:last-child {
+  border-right: 0;
+}
+.setup-summary span,
+.setup-summary strong {
+  display: block;
+}
+.setup-summary span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.setup-summary strong {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.setup-section {
+  margin-top: 15px;
+}
+.setup-section > label {
+  display: block;
+  margin-bottom: 7px;
+  color: #596477;
+  font-size: 12px;
+  font-weight: 800;
+}
+.setup-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.setup-mode-switch button {
+  min-height: 66px;
+  padding: 11px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  background: white;
+  text-align: left;
+}
+.setup-mode-switch strong,
+.setup-mode-switch span {
+  display: block;
+}
+.setup-mode-switch strong {
+  font-size: 13px;
+}
+.setup-mode-switch span {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.setup-mode-switch button.active {
+  border-color: var(--toeic);
+  background: var(--toeic-soft);
+  color: var(--toeic-dark);
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, .1);
+}
+.ielts-setup .setup-mode-switch button.active {
+  border-color: var(--ielts);
+  background: var(--ielts-soft);
+  color: var(--ielts-dark);
+  box-shadow: inset 0 0 0 1px rgba(220, 60, 69, .1);
+}
+.setup-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+  margin-top: 15px;
+}
+.setup-fields .field {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.setup-fields .field small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.setup-fields select:disabled {
+  color: #667085;
+  background: #f3f5f8;
+}
+.target-count {
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.target-count input {
+  width: 76px;
+  color: var(--toeic);
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+}
+.ielts-setup .target-count input {
+  color: var(--ielts);
+}
+.target-count span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.setup-lock-note {
+  margin-top: 13px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  border-radius: 12px;
+  background: #fff9e9;
+  color: #72540b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.setup-lock-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+

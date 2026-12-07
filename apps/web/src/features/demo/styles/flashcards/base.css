@@ -1,0 +1,23 @@
+.flash-stage { max-width: 780px; margin: 0 auto; }
+.flash-meta { text-align: center; margin-bottom: 16px; color: var(--muted); font-size: 13px; }
+.flashcard { min-height: 430px; background: white; border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 24px 55px rgba(34,48,79,.13); padding: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; position: relative; overflow: hidden; }
+.flashcard::before { content: ""; width: 210px; height: 210px; border-radius: 50%; background: #f4f7ff; position: absolute; top: -90px; right: -80px; }
+.flashcard .word-type { color: var(--toeic); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; }
+.flashcard h1 { margin: 20px 0 7px; font: 700 clamp(42px,7vw,65px)/1 "DM Sans"; letter-spacing: -.045em; }
+.phonetic { color: var(--muted); font-size: 16px; }
+.flash-audio { margin-top: 22px; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--toeic-soft); color: var(--toeic); display: grid; place-items: center; cursor: pointer; }
+.flip-hint { position: absolute; bottom: 23px; color: #9aa2b1; font-size: 12px; }
+.flash-back { display: none; max-width: 560px; }
+.flipped .flash-front { display: none; }
+.flipped .flash-back { display: block; }
+.flash-back h2 { margin: 0 0 10px; font: 700 29px "DM Sans"; }
+.flash-back .definition { color: #3f4a5e; line-height: 1.7; }
+.context-quote { margin-top: 25px; padding: 15px 18px; border-radius: 13px; background: #f6f8fc; color: #596477; font-size: 14px; line-height: 1.6; }
+.flash-controls { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-top: 18px; }
+.rate-btn { min-height: 58px; border: 1px solid var(--line); background: white; border-radius: 13px; cursor: pointer; }
+.rate-btn strong { display: block; font-size: 13px; }
+.rate-btn small { color: var(--muted); font-size: 10px; }
+.rate-btn.again:hover { border-color: var(--ielts); color: var(--ielts); }
+.rate-btn.hard:hover { border-color: var(--gold); color: #a66b00; }
+.rate-btn.good:hover { border-color: var(--toeic); color: var(--toeic); }
+.rate-btn.easy:hover { border-color: var(--green); color: var(--green); }

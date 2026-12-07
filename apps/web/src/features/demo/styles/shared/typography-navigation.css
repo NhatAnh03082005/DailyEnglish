@@ -1,0 +1,22 @@
+/* Requested UI corrections */
+*, *::before, *::after {
+  font-family: var(--font-ui) !important;
+  font-synthesis: none;
+}
+
+/* Header active state: text color + weight + underline, without a background pill. */
+.primary-link { position: relative; border-radius: 0 !important; font-weight: 600; }
+.primary-link:hover, .primary-link.active { background: transparent !important; box-shadow: none !important; }
+.primary-link.active { color: var(--toeic) !important; font-weight: 700; }
+.primary-link.active::after {
+  content: "";
+  position: absolute;
+  height: 3px;
+  left: 16px;
+  right: 16px;
+  bottom: -18px;
+  border-radius: 99px;
+  background: currentColor;
+}
+.topbar.scrolled .primary-link.active::after { bottom: -14px; }
+

@@ -1,0 +1,19 @@
+/* Vocabulary */
+.vocab-summary { display: grid; grid-template-columns: 1.3fr repeat(3,.7fr); gap: 14px; margin-bottom: 18px; }
+.vocab-main-stat { padding: 22px; display: flex; align-items: center; gap: 18px; background: linear-gradient(120deg,#fff,#f5f1ff); }
+.vocab-ring { width: 66px; height: 66px; border-radius: 50%; background: conic-gradient(var(--violet) 0 64%, #ebe7f3 64%); display: grid; place-items: center; position: relative; }
+.vocab-ring::after { content: "64%"; position: absolute; inset: 7px; display: grid; place-items: center; border-radius: 50%; background: white; color: var(--violet); font-size: 13px; font-weight: 800; }
+.compact-stat { padding: 18px; }
+.compact-stat strong { display: block; margin-top: 14px; font: 700 24px "DM Sans"; }
+.vocab-list-card { overflow: hidden; }
+.vocab-list-head { display: grid; grid-template-columns: minmax(190px,1.1fr) 1.4fr .65fr .55fr 110px; gap: 16px; padding: 12px 18px; color: #8b94a4; background: #fafbfc; border-bottom: 1px solid var(--line); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.vocab-row { display: grid; grid-template-columns: minmax(190px,1.1fr) 1.4fr .65fr .55fr 110px; gap: 16px; align-items: center; min-height: 78px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.vocab-row:last-child { border: 0; }
+.word-cell { display: flex; align-items: center; gap: 12px; }
+.sound-btn { width: 34px; height: 34px; border: 0; border-radius: 10px; color: var(--toeic); background: var(--toeic-soft); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
+.word-cell strong { display: block; font: 700 16px "DM Sans"; }
+.word-cell small { color: var(--muted); }
+.meaning-cell { color: #4f596b; font-size: 13px; line-height: 1.45; }
+.source-cell { font-size: 12px; color: var(--muted); }
+.state-select { font-size: 12px; font-weight: 700; padding: 7px 9px; border-radius: 9px; border: 0; color: #147a52; background: var(--green-soft); }
+

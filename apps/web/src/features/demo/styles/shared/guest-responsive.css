@@ -1,0 +1,25 @@
+@media (max-width: 520px) {
+  .topbar:has(.guest-actions) {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .topbar .guest-actions .btn {
+    min-height: 38px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar:has(.guest-actions) .brand {
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  .topbar:has(.guest-actions) .brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 18px;
+  }
+}

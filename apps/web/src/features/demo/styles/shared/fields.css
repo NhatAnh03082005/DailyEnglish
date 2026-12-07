@@ -1,0 +1,4 @@
+.field label { display: block; color: #606a7b; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.field input, .field select, .field textarea { width: 100%; min-height: 43px; border: 1px solid var(--line-strong); border-radius: 11px; padding: 0 12px; outline: 0; background: white; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: #94ace7; box-shadow: 0 0 0 4px rgba(37,99,235,.07); }
+

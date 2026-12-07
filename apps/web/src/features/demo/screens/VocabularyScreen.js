@@ -1,0 +1,7 @@
+export function vocabHubPage({ shell, icon }) {
+  return shell(`<header class="page-head vocab-hub-head"><div><p class="eyebrow">Học từ vựng</p><h1>Chọn bộ từ muốn học</h1><p>Ưu tiên từ đến hạn, từ trong câu sai và từ xuất hiện nhiều trong đề thi.</p></div><button class="btn btn-violet" data-route="flashcards">Ôn 18 từ đến hạn</button></header>
+    <section class="action-panel vocab-set-panel vocab-set-panel-expanded">
+      <article class="action-card vocab-set-card toeic-set" data-route="vocabulary-toeic"><span class="action-icon">${icon('book',24)}</span><h2>Từ vựng TOEIC</h2><p>386 từ đã lưu · 12 từ đến hạn · Tập trung môi trường công sở, kinh doanh và dịch vụ.</p><div class="action-options"><button class="choice-pill" data-route="vocabulary-toeic">Mở thư viện</button><button class="choice-pill" data-route="vocab-quiz">Kiểm tra nhanh</button><button class="choice-pill" data-route="flashcards">Flashcard</button></div></article>
+      <article class="action-card vocab-set-card ielts-set" data-route="vocabulary-ielts"><span class="action-icon">${icon('book',24)}</span><h2>Từ vựng IELTS</h2><p>248 từ đã lưu · 6 từ đến hạn · Học thuật, khoa học, xã hội và các chủ đề Reading.</p><div class="action-options"><button class="choice-pill" data-route="vocabulary-ielts">Mở thư viện</button><button class="choice-pill" data-route="vocab-quiz">Kiểm tra nhanh</button><button class="choice-pill" data-route="flashcards">Flashcard</button></div></article>
+    </section>`, 'vocab-hub-page vocab-hub-showcase');
+}

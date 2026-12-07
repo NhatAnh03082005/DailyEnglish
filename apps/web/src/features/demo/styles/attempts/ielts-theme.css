@@ -1,0 +1,13 @@
+/* IELTS runner controls keep the same red identity as the library and results. */
+.ielts-exam .qnum.done {
+  border-color: #efb5b9;
+  background: var(--ielts-soft);
+  color: var(--ielts-dark);
+}
+.ielts-exam .qnum.active,
+.ielts-exam .waveform i.played,
+.ielts-exam .study-progress i {
+  border-color: var(--ielts);
+  background: var(--ielts);
+}
+

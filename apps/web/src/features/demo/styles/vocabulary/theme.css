@@ -1,0 +1,39 @@
+/* Vocabulary hub and libraries */
+.vocab-hub-page,
+.vocab-page {
+  --toeic: #1d4ed8;
+  --toeic-dark: #173ea8;
+  --toeic-soft: #eff6ff;
+  --ielts: #b91c1c;
+  --ielts-dark: #991b1b;
+  --ielts-soft: #fef2f2;
+}
+
+.page.vocab-hub-page,
+.page.vocab-page {
+  padding-top: calc(var(--header-h) + 26px);
+}
+
+.vocab-hub-head,
+.vocab-library-head {
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.vocab-hub-head .eyebrow {
+  color: var(--violet);
+}
+
+.vocab-hub-head h1,
+.vocab-library-head h1 {
+  font-size: clamp(44px, 4vw, 48px);
+  line-height: 1.08;
+}
+
+.vocab-hub-head p,
+.vocab-library-head p {
+  max-width: 760px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+

@@ -1,0 +1,82 @@
+.vocab-set-panel {
+  gap: 24px;
+}
+
+.vocab-set-card {
+  min-height: 270px;
+  height: 270px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 1px solid rgba(255,255,255,.12);
+  box-shadow: 0 18px 38px rgba(31, 41, 77, .13);
+}
+
+.vocab-set-card.toeic-set {
+  background: linear-gradient(140deg, #12358a 0%, #1d4ed8 62%, #3568df 100%);
+  color: white;
+}
+
+.vocab-set-card.ielts-set {
+  background: linear-gradient(140deg, #7f1d1d 0%, #b91c1c 62%, #d33a3a 100%);
+  color: white;
+}
+
+.vocab-set-card h2 {
+  margin: 17px 0 8px;
+  font-size: clamp(28px, 2.5vw, 32px);
+  line-height: 1.15;
+}
+
+.vocab-set-card p {
+  max-width: 560px;
+  font-size: 17px;
+  line-height: 1.55;
+  opacity: .86;
+}
+
+.vocab-set-card .action-options {
+  width: 100%;
+  margin-top: auto;
+}
+
+.vocab-set-card .choice-pill {
+  min-height: 42px;
+  padding-inline: 16px;
+  font-size: 14px;
+}
+
+.vocab-tools-grid {
+  margin-top: 24px;
+  align-items: stretch;
+}
+
+.vocab-tool-card {
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+}
+
+.vocab-tool-card .section-title {
+  align-items: flex-start;
+}
+
+.vocab-tool-card .section-title h2 {
+  font-size: clamp(22px, 2vw, 24px);
+  line-height: 1.2;
+}
+
+.vocab-tool-card > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.vocab-tool-card > .btn {
+  align-self: flex-start;
+  margin-top: auto;
+}
+

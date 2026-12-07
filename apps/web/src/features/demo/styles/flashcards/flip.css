@@ -1,0 +1,42 @@
+/* Real 3D flashcard flip instead of swapping display states. */
+.flashcard {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  perspective: 1400px;
+}
+.flashcard::before { display: none; }
+.flashcard-inner {
+  position: relative;
+  width: 100%;
+  min-height: 430px;
+  transform-style: preserve-3d;
+  transition: transform .7s cubic-bezier(.2,.72,.2,1);
+}
+.flash-face {
+  position: absolute;
+  inset: 0;
+  padding: 42px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 24px 55px rgba(34,48,79,.13);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flash-face::before { content: ""; width: 210px; height: 210px; border-radius: 50%; background: #f4f7ff; position: absolute; top: -90px; right: -80px; z-index: -1; }
+.flash-front { display: flex; transform: rotateY(0deg); }
+.flash-back { display: flex; max-width: none; transform: rotateY(180deg); background: linear-gradient(145deg,#fff,#f1f6ff); }
+.flipped .flash-front { display: flex; }
+.flipped .flash-back { display: flex; }
+.flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+.flash-face .flip-hint { left: 0; right: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+

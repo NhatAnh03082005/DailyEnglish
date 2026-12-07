@@ -1,0 +1,16 @@
+.mock-exam-workspace .question-actions,
+.mock-study-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mock-study-actions {
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.mock-table-scroll {
+  overflow-x: auto;
+}
+

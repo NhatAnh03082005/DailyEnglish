@@ -1,0 +1,8 @@
+.results-page .mock-score-ring {
+  background: conic-gradient(var(--toeic) 0 var(--mock-score), #e6ebf3 var(--mock-score)) !important;
+}
+
+.results-page.ielts-theme .mock-score-ring {
+  background: conic-gradient(var(--ielts) 0 var(--mock-score), #f2e3e4 var(--mock-score)) !important;
+}
+

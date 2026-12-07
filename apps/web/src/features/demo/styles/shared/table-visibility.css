@@ -1,0 +1,10 @@
+.vocab-page .mock-table-scroll .source-cell,
+.vocab-page .mock-table-scroll .vocab-row > .tag,
+.mock-rank-table .rank-row > :nth-child(3) {
+  display: block;
+}
+
+.vocab-page .mock-table-scroll .vocab-row > .tag {
+  justify-self: start;
+}
+

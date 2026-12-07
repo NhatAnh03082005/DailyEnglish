@@ -1,0 +1,67 @@
+/* Use the site's primary font at a native bold weight for Vietnamese labels. */
+.round-action,
+.hero-pet > span {
+  font-family: var(--font-ui) !important;
+  font-weight: 700 !important;
+  font-synthesis: none;
+}
+
+/* Clear interaction feedback for every clickable control. */
+button,
+[role="button"],
+.action-card[data-route],
+.practice-option[data-action],
+.feature-tile[data-route] {
+  cursor: pointer;
+  transition:
+    transform .18s ease,
+    box-shadow .18s ease,
+    filter .18s ease,
+    color .18s ease,
+    background-color .18s ease,
+    border-color .18s ease;
+}
+
+button:not(:disabled):hover,
+[role="button"]:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.025);
+  box-shadow: 0 9px 22px rgba(31, 52, 91, .14);
+}
+
+button:not(:disabled):active,
+[role="button"]:active {
+  transform: translateY(0) scale(.975);
+  filter: brightness(.98);
+  box-shadow: 0 3px 9px rgba(31, 52, 91, .12);
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+.action-card[data-route]:focus-visible,
+.practice-option[data-action]:focus-visible,
+.feature-tile[data-route]:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, .28);
+  outline-offset: 3px;
+}
+
+.topbar .icon-btn:hover,
+.topbar .avatar:hover {
+  transform: translateY(-2px) scale(1.04);
+  border-color: rgba(37, 99, 235, .3);
+  box-shadow: 0 9px 24px rgba(37, 99, 235, .18);
+}
+
+.action-card[data-route]:hover,
+.practice-option[data-action]:hover,
+.feature-tile[data-route]:hover {
+  transform: translateY(-4px);
+  border-color: rgba(37, 99, 235, .24);
+  box-shadow: 0 18px 36px rgba(31, 52, 91, .13);
+}
+.practice-option.ielts[data-action]:hover,
+.practice-option.ielts[data-action].selected {
+  border-color: var(--ielts);
+  box-shadow: 0 18px 36px rgba(146, 34, 43, .12);
+}
+

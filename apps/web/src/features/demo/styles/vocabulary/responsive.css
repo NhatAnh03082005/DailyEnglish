@@ -1,0 +1,140 @@
+@media (max-width: 1100px) {
+  .vocab-page .vocab-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .vocab-page .vocab-main-stat {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .page.vocab-hub-page,
+  .page.vocab-page {
+    padding-top: calc(var(--header-h) + 18px);
+  }
+
+  .vocab-hub-head,
+  .vocab-library-head {
+    align-items: stretch;
+    margin-bottom: 18px;
+  }
+
+  .vocab-hub-head h1,
+  .vocab-library-head h1 {
+    font-size: clamp(28px, 8.5vw, 32px);
+  }
+
+  .vocab-hub-head p,
+  .vocab-library-head p {
+    font-size: 16px;
+  }
+
+  .vocab-hub-head > .btn,
+  .vocab-review-btn {
+    width: 100%;
+  }
+
+  .vocab-set-panel {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .vocab-set-card {
+    min-height: 0;
+    height: auto;
+    padding: 22px;
+  }
+
+  .vocab-set-card h2 {
+    font-size: 28px;
+  }
+
+  .vocab-set-card p {
+    font-size: 16px;
+  }
+
+  .vocab-set-card .action-options {
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+
+  .vocab-tools-grid {
+    grid-template-columns: 1fr;
+    margin-top: 16px;
+  }
+
+  .vocab-tool-card {
+    min-height: 210px;
+  }
+
+  .vocab-page .vocab-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .vocab-page .vocab-main-stat {
+    grid-column: 1 / -1;
+    min-height: 126px;
+    padding: 16px;
+  }
+
+  .vocab-page .vocab-ring {
+    width: 68px;
+    height: 68px;
+  }
+
+  .vocab-goal-copy h2,
+  .vocab-page .compact-stat strong {
+    font-size: 28px;
+  }
+
+  .vocab-page .compact-stat {
+    min-height: 120px;
+    padding: 15px;
+  }
+
+  .vocab-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .vocab-page .tabs {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .vocab-page .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: visible;
+  }
+
+  .vocab-page .filters .btn,
+  .vocab-page .select-wrap,
+  .vocab-page .select-wrap select {
+    width: 100%;
+  }
+
+  .vocab-page .vocab-list-head {
+    display: grid;
+  }
+
+  .vocab-page .vocab-row {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.2fr) minmax(300px, 1.55fr) minmax(160px, .8fr) minmax(90px, .48fr) minmax(132px, .62fr);
+    gap: 18px;
+    padding: 13px 20px;
+  }
+
+  .vocab-page .meaning-cell {
+    grid-column: auto;
+  }
+
+  .vocab-page .source-cell,
+  .vocab-page .vocab-row > .tag {
+    display: block;
+  }
+}
+

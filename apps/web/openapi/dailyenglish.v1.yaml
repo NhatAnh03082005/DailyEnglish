@@ -1,0 +1,845 @@
+openapi: 3.1.0
+info:
+  title: DailyEnglish MVP API
+  version: 0.4.0
+  description: Hợp đồng FE-BE tối thiểu cho vertical slice TOEIC Part 5.
+servers:
+  - url: /api
+security:
+  - cookieAuth: []
+paths:
+  /auth/register:
+    post:
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Tạo học viên và cấp phiên đăng nhập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /auth/login:
+    post:
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Đăng nhập thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /auth/logout:
+    post:
+      operationId: logout
+      security: []
+      responses:
+        '204':
+          description: Đã đăng xuất.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /auth/session:
+    get:
+      operationId: getSession
+      responses:
+        '200':
+          description: Phiên hiện tại.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /admin/access:
+    get:
+      operationId: checkAdminAccess
+      responses:
+        '204':
+          description: Phiên hiện tại có quyền Admin.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /practice-tests:
+    get:
+      operationId: listPracticeTests
+      parameters:
+        - name: exam
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ExamType'
+        - name: part
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 7
+      responses:
+        '200':
+          description: Danh sách đề phù hợp.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PracticeTestSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+  /attempts:
+    post:
+      operationId: createAttempt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAttemptRequest'
+      responses:
+        '201':
+          description: Attempt đã được tạo và target đã khóa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptSnapshot'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /attempts/{attemptId}:
+    get:
+      operationId: getAttemptSnapshot
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Snapshot server mới nhất.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /attempts/{attemptId}/answers:
+    post:
+      operationId: saveAnswer
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveAnswerRequest'
+      responses:
+        '200':
+          description: Mutation đã được server xác nhận.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnswerMutationReceipt'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Xung đột cùng câu, mã mutation bị dùng lại, bài đã khóa hoặc hết giờ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnswerConflict'
+  /attempts/{attemptId}/submit:
+    post:
+      operationId: submitAttempt
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Trả kết quả duy nhất của bài làm, kể cả khi client nộp lại với một key khác. Request không có body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /attempts/{attemptId}/result:
+    get:
+      operationId: getAttemptResult
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Kết quả đã chấm.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /attempts/{attemptId}/mistakes:
+    get:
+      operationId: listAttemptMistakes
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Danh sách câu sai.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mistake'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /vocabulary/words:
+    get:
+      operationId: listVocabularyWords
+      parameters:
+        - { name: exam, in: query, schema: { $ref: '#/components/schemas/ExamType' } }
+        - { name: due, in: query, schema: { type: boolean } }
+        - { name: source, in: query, schema: { type: string, enum: [mistakes] } }
+        - { name: memoryStatus, in: query, schema: { $ref: '#/components/schemas/MemoryStatus' } }
+      responses:
+        '200':
+          description: Thư viện của tài khoản đang đăng nhập.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SavedWord' } }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: saveVocabularyWord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveWordRequest'
+      responses:
+        '201':
+          description: Từ đã được lưu hoặc trả về bản ghi hiện có.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedWord'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /vocabulary/quiz:
+    post:
+      operationId: startVocabularyQuiz
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateVocabularyQuiz' }
+      responses:
+        '201':
+          description: Tạo hoặc mở lại phiên của người học. Chỉ câu đã chấm mới có kết quả.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VocabularyQuiz' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /vocabulary/quiz/{quizId}:
+    get:
+      operationId: readVocabularyQuiz
+      parameters:
+        - { name: quizId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Chi tiết phiên kiểm tra của tài khoản.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VocabularyQuiz' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /vocabulary/quiz/answers:
+    post:
+      operationId: submitVocabularyAnswer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VocabularyAnswerRequest'
+      responses:
+        '200':
+          description: Kết quả chấm và trạng thái ghi nhớ mới do backend quyết định.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VocabularyAnswerResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /progress/summary:
+    get:
+      operationId: getProgressSummary
+      responses:
+        '200':
+          description: Tổng quan tiến bộ của người dùng hiện tại.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgressSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /progress/activities:
+    get:
+      operationId: listProgressActivities
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
+        - { name: kind, in: query, schema: { type: string, enum: [attempt, vocabulary] } }
+      responses:
+        '200':
+          description: Trang lịch sử mới nhất trước.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProgressPage' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: dailyenglish_session
+  parameters:
+    AttemptId:
+      name: attemptId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    ValidationError:
+      description: Dữ liệu không hợp lệ.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Chưa đăng nhập hoặc phiên hết hạn.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Không có quyền với tài nguyên này.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Không tìm thấy tài nguyên.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Xung đột trạng thái.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    ExamType:
+      type: string
+      enum: [toeic, ielts]
+    UserRole:
+      type: string
+      enum: [learner, admin]
+    AttemptStatus:
+      type: string
+      enum: [in_progress, submitting, submitted]
+    MemoryStatus:
+      type: string
+      enum: [new, learning, remembered, mastered]
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        traceId:
+          type: string
+        fieldErrors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        remember:
+          type: boolean
+          default: false
+    RegisterRequest:
+      type: object
+      required: [displayName, email, password]
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+    Session:
+      type: object
+      required: [userId, displayName, role]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+    PracticeTestSummary:
+      type: object
+      required: [id, title, exam, part, questionCount, suggestedMinutes, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        exam:
+          $ref: '#/components/schemas/ExamType'
+        part:
+          type: integer
+        questionCount:
+          type: integer
+        suggestedMinutes:
+          type: integer
+        status:
+          type: string
+          enum: [new, in_progress, completed]
+        latestCorrect:
+          type: integer
+          nullable: true
+        latestTotal:
+          type: integer
+          nullable: true
+        activeAttemptId:
+          type: string
+          format: uuid
+          nullable: true
+        latestAttemptId:
+          type: string
+          format: uuid
+          nullable: true
+    CreateAttemptRequest:
+      type: object
+      required: [testId, targetCorrect, mode]
+      properties:
+        testId:
+          type: string
+          format: uuid
+        targetCorrect:
+          type: integer
+          minimum: 1
+        mode:
+          type: string
+          enum: [simulation, practice]
+        timeLimitMinutes:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 60
+    QuestionOption:
+      type: object
+      required: [id, label, text]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        text:
+          type: string
+    Question:
+      type: object
+      required: [id, order, prompt, options]
+      properties:
+        id:
+          type: string
+          format: uuid
+        order:
+          type: integer
+        prompt:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionOption'
+    SavedAnswer:
+      type: object
+      required: [questionId, answer]
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        answer:
+          type: string
+    AttemptSnapshot:
+      type: object
+      required: [id, status, revision, targetCorrect, startedAt, expiresAt, serverNow, mode, test, questions, answers]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/AttemptStatus'
+        revision:
+          type: integer
+          minimum: 0
+        targetCorrect:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        serverNow:
+          type: string
+          format: date-time
+        mode:
+          type: string
+          enum: [simulation, practice]
+        test:
+          $ref: '#/components/schemas/PracticeTestSummary'
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedAnswer'
+    SaveAnswerRequest:
+      type: object
+      required: [questionId, answer, clientMutationId, baseRevision]
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        answer:
+          type: string
+          enum: [A, B, C, D]
+        clientMutationId:
+          type: string
+          format: uuid
+        baseRevision:
+          type: integer
+          minimum: 0
+    AnswerMutationReceipt:
+      type: object
+      required: [acceptedMutationId, serverRevision, savedAt]
+      properties:
+        acceptedMutationId:
+          type: string
+          format: uuid
+        serverRevision:
+          type: integer
+        savedAt:
+          type: string
+          format: date-time
+    AnswerConflict:
+      type: object
+      required: [code, message, serverRevision, serverAnswer]
+      properties:
+        code:
+          type: string
+          enum: [answer_conflict, mutation_key_reused, attempt_locked, attempt_expired]
+        message:
+          type: string
+        serverRevision:
+          type: integer
+        serverAnswer:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/SavedAnswer'
+    AttemptResult:
+      type: object
+      required: [attemptId, status, correctCount, totalCount, targetCorrect, targetMet, awardedXp, submittedAt, test]
+      properties:
+        attemptId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          const: submitted
+        correctCount:
+          type: integer
+        totalCount:
+          type: integer
+        targetCorrect:
+          type: integer
+        targetMet:
+          type: boolean
+        awardedXp:
+          type: integer
+        submittedAt:
+          type: string
+          format: date-time
+        test:
+          $ref: '#/components/schemas/PracticeTestSummary'
+    Mistake:
+      type: object
+      required: [questionId, order, prompt, selectedAnswer, correctAnswer, explanation, selectedText, correctText, vocabularyLemma, vocabularySaved]
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        prompt:
+          type: string
+        order:
+          type: integer
+        selectedAnswer:
+          type: string
+          nullable: true
+        correctAnswer:
+          type: string
+        explanation:
+          type: string
+        selectedText:
+          type: string
+          nullable: true
+        correctText:
+          type: string
+        vocabularyLemma:
+          type: string
+          nullable: true
+        vocabularySaved:
+          type: boolean
+    SaveWordRequest:
+      type: object
+      required: [lemma, sourceAttemptId, sourceQuestionId, exam]
+      properties:
+        lemma:
+          type: string
+        sourceQuestionId:
+          type: string
+          format: uuid
+        sourceAttemptId:
+          type: string
+          format: uuid
+        exam:
+          $ref: '#/components/schemas/ExamType'
+    SavedWord:
+      type: object
+      required: [id, lemma, exam, meaning, phonetic, context, sourceAttemptId, sourceQuestionId, sourceTitle, memoryStatus, dueAt, isDue]
+      properties:
+        id:
+          type: string
+          format: uuid
+        lemma:
+          type: string
+        exam:
+          $ref: '#/components/schemas/ExamType'
+        memoryStatus:
+          $ref: '#/components/schemas/MemoryStatus'
+        meaning: { type: string }
+        phonetic: { type: string }
+        context: { type: string }
+        sourceAttemptId: { type: string, format: uuid }
+        sourceQuestionId: { type: string, format: uuid }
+        sourceTitle: { type: string }
+        dueAt: { type: string, format: date-time }
+        isDue: { type: boolean }
+    CreateVocabularyQuiz:
+      type: object
+      required: [sessionId, exam, dueOnly]
+      properties:
+        sessionId: { type: string, format: uuid }
+        exam: { $ref: '#/components/schemas/ExamType' }
+        dueOnly: { type: boolean }
+    VocabularyQuiz:
+      type: object
+      required: [id, exercises]
+      properties:
+        id: { type: string, format: uuid }
+        exercises:
+          type: array
+          items:
+            type: object
+            required: [exerciseId, wordId, lemma, phonetic, options, result]
+            properties:
+              exerciseId: { type: string, format: uuid }
+              wordId: { type: string, format: uuid }
+              lemma: { type: string }
+              phonetic: { type: string }
+              options: { type: array, items: { type: string } }
+              result:
+                nullable: true
+                allOf:
+                  - $ref: '#/components/schemas/VocabularyAnswerResult'
+    VocabularyAnswerRequest:
+      type: object
+      required: [wordId, exerciseId, answer]
+      properties:
+        wordId:
+          type: string
+          format: uuid
+        exerciseId:
+          type: string
+          format: uuid
+        answer:
+          type: string
+    VocabularyAnswerResult:
+      type: object
+      required: [correct, answer, correctAnswer, newMemoryStatus, dueAt, awardedXp]
+      properties:
+        correct:
+          type: boolean
+        newMemoryStatus:
+          $ref: '#/components/schemas/MemoryStatus'
+        awardedXp:
+          type: integer
+        answer: { type: string }
+        correctAnswer: { type: string }
+        dueAt: { type: string, format: date-time }
+    ProgressSummary:
+      type: object
+      required: [completedAttempts, savedWords, masteredWords, totalXp]
+      properties:
+        completedAttempts:
+          type: integer
+        savedWords:
+          type: integer
+        masteredWords:
+          type: integer
+        totalXp:
+          type: integer
+    ProgressPage:
+      type: object
+      required: [page, hasMore, items]
+      properties:
+        page: { type: integer }
+        hasMore: { type: boolean }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, kind, title, occurredAt, correct, total, xp]
+            properties:
+              id: { type: string, format: uuid }
+              kind: { type: string, enum: [attempt, vocabulary] }
+              title: { type: string }
+              occurredAt: { type: string, format: date-time }
+              correct: { type: integer }
+              total: { type: integer }
+              xp: { type: integer }

@@ -1,0 +1,8 @@
+/* Keep both home learning cards and their chips/buttons on the same baselines. */
+.learning-paths { align-items: stretch; }
+.path-card { height: 100%; }
+.path-mini-ui, .vocab-cloud { min-height: 58px; align-items: center; }
+.vocab-cloud { flex-wrap: nowrap !important; }
+.vocab-cloud span { margin: 0 !important; align-self: center; transform: none !important; }
+.path-card > .btn { align-self: flex-start; margin-top: auto; }
+

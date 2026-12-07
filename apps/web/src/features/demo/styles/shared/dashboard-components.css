@@ -1,0 +1,66 @@
+/* Home */
+.welcome-strip { padding: 24px 26px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 22px; overflow: hidden; position: relative; background: linear-gradient(105deg, #fff 0%, #f4f7ff 70%, #f8f2ff 100%); }
+.welcome-strip::after { content: "DE"; position: absolute; right: 4%; top: -29px; font: 800 110px/1 "DM Sans"; color: rgba(37,99,235,.045); }
+.welcome-strip h1 { margin: 0 0 8px; font: 700 27px/1.25 "DM Sans"; letter-spacing: -.04em; }
+.welcome-strip p { margin: 0; color: var(--muted); }
+.daily-goal { min-width: 260px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.78); border: 1px solid rgba(213,220,236,.8); z-index: 1; }
+.goal-ring { width: 45px; height: 45px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--green) 0 72%, #e8ecf1 72%); position: relative; font-size: 11px; font-weight: 800; }
+.goal-ring::before { content: ""; position: absolute; inset: 5px; background: white; border-radius: 50%; }
+.goal-ring span { position: relative; }
+.action-panel { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.action-card { min-height: 240px; padding: 25px; border-radius: var(--radius-lg); position: relative; overflow: hidden; cursor: pointer; transition: transform .2s, box-shadow .2s; }
+.action-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.action-card.practice { background: linear-gradient(140deg, #123978 0%, #2563eb 65%, #5c8cff 100%); color: white; }
+.action-card.vocab { background: linear-gradient(140deg, #632a99 0%, #7c3aed 58%, #a879f4 100%); color: white; }
+.action-card::after { content: ""; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.09); position: absolute; right: -65px; top: -75px; }
+.action-card h2 { margin: 14px 0 8px; font: 700 27px/1.2 "DM Sans"; letter-spacing: -.035em; }
+.action-card p { margin: 0; opacity: .78; line-height: 1.55; max-width: 390px; }
+.action-icon { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.2); }
+.action-options { display: flex; gap: 9px; margin-top: 26px; position: relative; z-index: 1; }
+.choice-pill { border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff; min-height: 37px; padding: 0 13px; border-radius: 11px; font-weight: 700; cursor: pointer; }
+.choice-pill:hover { background: #fff; color: var(--ink); }
+.stat-card { padding: 18px; }
+.stat-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.stat-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; }
+.stat-icon.blue { color: var(--toeic); background: var(--toeic-soft); }
+.stat-icon.red { color: var(--ielts); background: var(--ielts-soft); }
+.stat-icon.green { color: var(--green); background: var(--green-soft); }
+.stat-icon.gold { color: #b27500; background: var(--gold-soft); }
+.stat-number { margin-top: 15px; font: 700 26px/1 "DM Sans"; letter-spacing: -.03em; }
+.stat-label { margin-top: 7px; color: var(--muted); font-size: 13px; }
+.trend { font-size: 12px; font-weight: 700; color: var(--green); }
+.home-lower { margin-top: 18px; display: grid; grid-template-columns: 1.25fr .75fr; gap: 18px; }
+.continue-card { padding: 18px; display: flex; align-items: center; gap: 16px; border: 1px solid var(--line); border-radius: 14px; }
+.continue-card + .continue-card { margin-top: 10px; }
+.continue-thumb { width: 58px; height: 58px; border-radius: 14px; display: grid; place-items: center; flex: 0 0 auto; }
+.continue-thumb.toeic { background: var(--toeic-soft); color: var(--toeic); }
+.continue-thumb.ielts { background: var(--ielts-soft); color: var(--ielts); }
+.continue-info { flex: 1; min-width: 0; }
+.continue-info strong { display: block; font-size: 14px; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.continue-info small { color: var(--muted); }
+.h-progress { height: 7px; background: #edf0f4; border-radius: 8px; margin-top: 9px; overflow: hidden; }
+.h-progress i { display: block; height: 100%; background: var(--toeic); border-radius: inherit; }
+.h-progress.red i { background: var(--ielts); }
+.pet-feature { padding: 22px; background: linear-gradient(150deg,#fff 45%,#f4efff); position: relative; overflow: hidden; }
+.pet-figure { height: 164px; display: grid; place-items: center; }
+.pet-figure svg { width: 160px; height: 160px; filter: drop-shadow(0 14px 14px rgba(88,53,154,.16)); }
+.pet-level { display: flex; justify-content: space-between; align-items: flex-end; }
+.pet-level strong { display: block; font: 700 18px "DM Sans"; }
+.pet-level span { color: var(--muted); font-size: 12px; }
+.week-chart { height: 190px; display: flex; gap: 14px; align-items: flex-end; padding-top: 16px; }
+.chart-col { flex: 1; display: flex; height: 100%; flex-direction: column; justify-content: flex-end; align-items: center; gap: 7px; color: #929bad; font-size: 11px; }
+.chart-col i { width: 100%; max-width: 26px; min-height: 8px; border-radius: 8px 8px 3px 3px; background: #dfe7f8; transition: .2s; }
+.chart-col.active i { background: var(--toeic); }
+.chart-col.today i { background: linear-gradient(180deg,var(--toeic),var(--violet)); }
+.chart-col b { font-weight: 600; }
+
+/* Library and practice */
+.exam-hero { border: 0; color: white; padding: 27px 30px; margin-bottom: 20px; position: relative; overflow: hidden; }
+.exam-hero.toeic { background: linear-gradient(118deg,#123e84,#2563eb 66%,#5a8aff); }
+.exam-hero.ielts { background: linear-gradient(118deg,#8e2027,#dc3c45 66%,#ee747b); }
+.exam-hero::after { content: ""; position: absolute; width: 230px; height: 230px; border: 40px solid rgba(255,255,255,.06); border-radius: 50%; right: -45px; top: -80px; }
+.exam-hero h1 { margin: 0 0 8px; font: 700 clamp(27px,3vw,38px) "DM Sans"; letter-spacing: -.04em; }
+.exam-hero p { margin: 0; opacity: .78; max-width: 660px; line-height: 1.6; }
+.hero-stats { display: flex; gap: 26px; margin-top: 22px; }
+.hero-stat strong { display: block; font: 700 20px "DM Sans"; }
+.hero-stat span { font-size: 12px; opacity: .72; }

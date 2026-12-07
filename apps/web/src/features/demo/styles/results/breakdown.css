@@ -1,0 +1,25 @@
+/* Results */
+.result-hero { display: grid; grid-template-columns: auto 1fr auto; gap: 26px; align-items: center; padding: 28px; margin-bottom: 18px; background: linear-gradient(120deg,#fff,#f1f6ff); }
+.score-ring { width: 146px; height: 146px; border-radius: 50%; background: conic-gradient(var(--toeic) 0 74%, #e6ebf3 74%); display: grid; place-items: center; position: relative; }
+.score-ring::before { content: ""; position: absolute; inset: 12px; background: white; border-radius: 50%; }
+.score-value { position: relative; text-align: center; }
+.score-value strong { display: block; font: 800 37px/1 "DM Sans"; color: var(--toeic); }
+.score-value span { font-size: 12px; color: var(--muted); }
+.result-copy h1 { margin: 0 0 8px; font: 700 28px "DM Sans"; letter-spacing: -.035em; }
+.result-copy p { margin: 0; color: var(--muted); }
+.target-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.target-chip { padding: 8px 11px; border-radius: 9px; background: white; border: 1px solid var(--line); font-size: 12px; }
+.reward-stack { min-width: 185px; padding: 16px; background: white; border-radius: 14px; border: 1px solid var(--line); }
+.reward-stack h3 { margin: 0 0 12px; font: 700 14px "DM Sans"; }
+.reward-line { display: flex; justify-content: space-between; align-items: center; gap: 14px; font-size: 12px; margin-top: 8px; }
+.reward-line b { color: var(--violet); }
+.breakdown-card { padding: 22px; }
+.breakdown-row { display: grid; grid-template-columns: 150px 1fr 60px; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.breakdown-row:last-child { border: 0; }
+.bar-track { height: 9px; border-radius: 8px; background: #edf0f4; overflow: hidden; }
+.bar-track i { display: block; height: 100%; border-radius: inherit; background: var(--toeic); }
+.insight { padding: 16px; border-radius: 13px; background: #f8fafc; border: 1px solid var(--line); display: flex; gap: 12px; }
+.insight + .insight { margin-top: 10px; }
+.insight-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--gold-soft); color: #a76b00; flex: 0 0 auto; }
+.insight strong { display: block; font-size: 13px; margin-bottom: 4px; }
+.insight p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }

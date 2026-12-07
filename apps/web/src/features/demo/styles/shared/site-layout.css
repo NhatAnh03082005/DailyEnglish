@@ -1,0 +1,64 @@
+/* PREP-inspired scroll experience — DailyEnglish redesign */
+:root {
+  --header-h: 76px;
+  --sky-0: #fbfdff;
+  --sky-1: #f2f8ff;
+  --sky-2: #e8f3ff;
+  --sky-3: #dcecff;
+  --deep: #17223c;
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(118,180,255,.16), transparent 26rem),
+    radial-gradient(circle at 90% 42%, rgba(190,213,255,.23), transparent 30rem),
+    linear-gradient(180deg, var(--sky-0), var(--sky-1) 50%, #f8fbff);
+}
+
+.app-shell { overflow: clip; }
+.sidebar, .searchbox { display: none !important; }
+.topbar {
+  height: var(--header-h);
+  grid-template-columns: auto 1fr auto;
+  gap: 34px;
+  padding: 0 max(24px, calc((100vw - 1360px) / 2));
+  background: rgba(255,255,255,.72);
+  border-bottom-color: rgba(221,230,244,.55);
+  transition: height .25s ease, box-shadow .25s ease, background .25s ease;
+}
+.topbar.scrolled { height: 68px; background: rgba(255,255,255,.9); box-shadow: 0 10px 35px rgba(52,76,117,.09); }
+.topbar .brand { border: 0; padding: 0; cursor: pointer; }
+.primary-nav { justify-self: center; display: flex; align-items: center; gap: 8px; }
+.primary-nav > a.primary-link { display: inline-flex; align-items: center; }
+.primary-link { height: 40px; border: 0; border-radius: 999px; padding: 0 17px; background: transparent; color: #657089; font-weight: 700; font-size: 14px; cursor: pointer; }
+.primary-link:hover { color: var(--ink); background: rgba(232,240,252,.7); }
+.primary-link.active { color: var(--toeic); background: var(--toeic-soft); }
+.user-menu-wrap { position: relative; }
+.user-popover { position: absolute; width: 238px; right: 0; top: calc(100% + 12px); padding: 10px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.97); box-shadow: 0 24px 55px rgba(29,45,79,.18); transform: translateY(-8px) scale(.97); transform-origin: top right; opacity: 0; visibility: hidden; transition: .18s ease; }
+.user-menu-wrap.open .user-popover { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+.study-account > summary { list-style: none; display: grid; place-items: center; cursor: pointer; }
+.study-account > summary::-webkit-details-marker { display: none; }
+.study-account[open] .user-popover { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+.study-account .user-popover .btn { width: 100%; justify-content: flex-start; }
+.user-popover-head { display: flex; align-items: center; gap: 10px; padding: 7px 7px 12px; }
+.user-popover-head strong, .user-popover-head small { display: block; }
+.user-popover-head small { color: var(--muted); margin-top: 2px; }
+.user-popover > button { width: 100%; min-height: 39px; border: 0; border-radius: 10px; padding: 0 10px; background: transparent; display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 13px; color: #566176; cursor: pointer; }
+.user-popover > button:hover { background: #f3f7fc; color: var(--ink); }
+.menu-divider { height: 1px; background: var(--line); margin: 7px; }
+
+.page { padding: calc(var(--header-h) + 42px) 32px 90px; }
+.page-inner { max-width: 1320px; }
+.card { border-color: rgba(217,226,240,.8); border-radius: 22px; box-shadow: 0 10px 30px rgba(49,71,107,.055); }
+.page-head { margin-bottom: 30px; }
+.page-head h1, .hero-copy h1 { font-size: clamp(31px,4vw,48px); }
+.btn { border-radius: 999px; padding-inline: 20px; }
+.btn-lg { min-height: 52px; padding-inline: 24px; font-size: 15px; }
+.btn-glass { background: rgba(255,255,255,.58); border-color: rgba(178,199,227,.75); backdrop-filter: blur(10px); }
+.btn-dark { background: var(--deep); border-color: var(--deep); color: white; }
+.site-footer { max-width: 1320px; margin: 0 auto; min-height: 130px; padding: 30px 28px; border-top: 1px solid rgba(213,224,240,.9); display: flex; align-items: center; gap: 26px; color: var(--muted); }
+.site-footer p { margin-right: auto; }
+.site-footer > div { display: flex; gap: 4px; }
+.site-footer > div button { border: 0; background: transparent; padding: 8px 10px; color: #647086; cursor: pointer; font-weight: 600; }
+.site-footer > div button:hover { color: var(--toeic); }
+
