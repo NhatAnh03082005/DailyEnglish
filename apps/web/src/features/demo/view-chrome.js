@@ -35,29 +35,14 @@ export function icon(name, size = 20, extra = '') {
   return `<svg class="${extra}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.spark}</svg>`;
 }
 
-export function petSvg() {
-  return `<svg viewBox="0 0 220 220" aria-label="Lumi, thú cưng học giả">
-    <defs><linearGradient id="petBody" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#78a8ff"/><stop offset="1" stop-color="#5e53c8"/></linearGradient></defs>
-    <ellipse cx="110" cy="194" rx="62" ry="13" fill="#6573a4" opacity=".15"/>
-    <path d="M65 78 50 46l36 17M155 78l15-32-36 17" fill="#5562bc" stroke="#403d93" stroke-width="4" stroke-linejoin="round"/>
-    <ellipse cx="110" cy="126" rx="64" ry="68" fill="url(#petBody)" stroke="#403d93" stroke-width="5"/>
-    <ellipse cx="110" cy="143" rx="44" ry="42" fill="#eaf1ff" opacity=".96"/>
-    <circle cx="84" cy="111" r="21" fill="#fff" stroke="#403d93" stroke-width="4"/><circle cx="136" cy="111" r="21" fill="#fff" stroke="#403d93" stroke-width="4"/>
-    <circle cx="87" cy="114" r="8" fill="#172033"/><circle cx="133" cy="114" r="8" fill="#172033"/><circle cx="90" cy="110" r="2.7" fill="#fff"/><circle cx="136" cy="110" r="2.7" fill="#fff"/>
-    <path d="m110 122-10 9 10 6 10-6z" fill="#f4a30b" stroke="#9c6300" stroke-width="2"/>
-    <path d="M85 156c15 9 35 9 50 0" fill="none" stroke="#9eb3de" stroke-width="4" stroke-linecap="round"/>
-    <path d="M58 75 107 45l55 27-52 25z" fill="#29355c" stroke="#172033" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M76 84v25c17 11 51 11 68 0V84" fill="#35466f" stroke="#172033" stroke-width="4"/>
-    <path d="M161 73v32" stroke="#f4a30b" stroke-width="4"/><circle cx="161" cy="109" r="6" fill="#f4a30b"/>
-    <path d="M55 144c-17 6-20 22-8 31 9 7 23 0 30-13M165 144c17 6 20 22 8 31-9 7-23 0-30-13" fill="#6976d8" stroke="#403d93" stroke-width="4"/>
-  </svg>`;
-}
+export { petSvg } from '@/features/lumi/lumi-art';
 
 export function createShell(options) {
   const escapeAttribute = (value) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 return function shell(content, pageClass = '') {
   const r = options.screen;
+  const showDemoControls = !options.backendHome;
   return `<div class="app-shell">
     <header class="topbar">
       <button class="brand btn-ghost" data-route="home" aria-label="Về trang chủ"><span class="brand-mark">D</span><span>Daily<span class="brand-sub">English</span></span></button>
@@ -68,9 +53,10 @@ return function shell(content, pageClass = '') {
       </nav>
       ${options.viewer ? `
       <div class="top-actions">
-        <span class="top-stat streak">${icon('flame',18)}<span>${options.viewer.streak} ngày</span></span>
-        <span class="top-stat xp">${icon('bolt',17)}<span>${options.viewer.xp} XP</span></span>
-        <button class="icon-btn" data-action="notify" aria-label="Thông báo">${icon('bell',19)}${options.viewer.isMock ? '<i class="notice-dot"></i>' : ''}</button>
+        ${showDemoControls || options.homeData ? `
+          <span class="top-stat streak">${icon('flame',18)}<span>${options.viewer.streak} ngày</span></span>
+          <span class="top-stat xp">${icon('bolt',17)}<span>${options.viewer.xp} XP</span></span>` : ''}
+        ${showDemoControls ? `<button class="icon-btn" data-action="notify" aria-label="Thông báo">${icon('bell',19)}${options.viewer.isMock ? '<i class="notice-dot"></i>' : ''}</button>` : ''}
         <div class="user-menu-wrap">
           <button class="avatar" data-action="user-menu" aria-label="Mở menu tài khoản">${escapeAttribute(options.viewer.initials)}</button>
           <div class="user-popover">
@@ -85,8 +71,8 @@ return function shell(content, pageClass = '') {
         </div>
       </div>` : `
       <div class="top-actions guest-actions">
-        <a class="btn btn-glass" data-route="login" href="/login">Đăng nhập</a>
-        <a class="btn btn-primary" data-route="register" href="/register">Đăng ký</a>
+        <a class="btn btn-glass" ${options.backendHome ? 'href="/login?returnTo=%2F"' : 'data-route="login" href="/login"'}>Đăng nhập</a>
+        <a class="btn btn-primary" ${options.backendHome ? 'href="/register?returnTo=%2F"' : 'data-route="register" href="/register"'}>Đăng ký</a>
       </div>`}
     </header>
     <main class="page ${pageClass}"><div class="page-inner">${content}</div></main>
@@ -95,7 +81,7 @@ return function shell(content, pageClass = '') {
       <button class="mobile-link ${r === 'home' ? 'active' : ''}" data-route="home">${icon('home',20)}<span>Trang chủ</span></button>
       <button class="mobile-link ${['practice','toeic','ielts'].includes(r) ? 'active' : ''}" data-route="practice">${icon('file',20)}<span>Luyện đề</span></button>
       <button class="mobile-link ${r === 'vocab' || r.startsWith('vocabulary') ? 'active' : ''}" data-route="vocab">${icon('book',20)}<span>Học từ</span></button>
-      <button class="mobile-link ${r === 'pet' ? 'active' : ''}" data-route="pet">${icon('paw',20)}<span>Lumi</span></button>
+      ${showDemoControls || options.viewer ? `<button class="mobile-link ${r === 'pet' ? 'active' : ''}" data-route="pet">${icon('paw',20)}<span>Lumi</span></button>` : ''}
       <button class="mobile-link ${r === 'profile' ? 'active' : ''}" data-route="profile">${icon('user',20)}<span>Hồ sơ</span></button>
     </nav>
   </div>`;

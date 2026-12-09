@@ -27,7 +27,11 @@ const cookie = await register();
 const other = await register();
 const read = (path, status = 200, viewer = cookie) => call(path, status, { cookie: viewer }).then(response => response.json());
 const send = (path, status, body, viewer = cookie) => call(path, status, { cookie: viewer, body }).then(response => response.json());
-const [test] = await read("/practice-tests?exam=toeic&part=5");
+async function vocabularyTotals(viewer = cookie) {
+  const { completedAttempts, savedWords, masteredWords, totalXp, targetsMet, personalRecords } = await read("/progress/summary", 200, viewer);
+  return { completedAttempts, savedWords, masteredWords, totalXp, targetsMet, personalRecords };
+}
+const test = (await read("/practice-tests?exam=toeic&part=5")).find(item => item.title === "TOEIC Part 5 · Office Operations");
 const attempt = await send("/attempts", 201, { testId: test.id, mode: "practice", targetCorrect: 1 });
 const path = `/attempts/${attempt.id}`;
 const [first, second] = attempt.questions;
@@ -35,7 +39,7 @@ const source = { exam: "toeic", lemma: "revised", sourceAttemptId: attempt.id, s
 await send("/vocabulary/words", 409, source);
 await send(path + "/answers", 200, { questionId: first.id, answer: "A", clientMutationId: randomUUID(), baseRevision: 0 });
 const submission = await (await call(path + "/submit", 200, { cookie, key: randomUUID(), post: true })).json();
-assert.equal(submission.awardedXp, 50);
+assert.equal(submission.awardedXp, 0);
 const mistakes = await read(path + "/mistakes");
 assert.equal(mistakes.find(item => item.questionId === second.id).vocabularyLemma, "revised");
 await send("/vocabulary/words", 404, source, other);
@@ -48,7 +52,7 @@ assert.equal((await read(path + "/mistakes")).find(item => item.questionId === s
 assert.match(word.context, /on Monday/);
 assert.deepEqual(await read("/vocabulary/words?exam=toeic&source=mistakes&due=true"), [word]);
 assert.deepEqual(await read("/vocabulary/words", 200, other), []);
-assert.deepEqual(await read("/progress/summary"), { completedAttempts: 1, savedWords: 1, masteredWords: 0, totalXp: 50 });
+assert.deepEqual(await vocabularyTotals(), { completedAttempts: 1, savedWords: 1, masteredWords: 0, totalXp: 0, targetsMet: 1, personalRecords: 0 });
 
 const start = (sessionId = randomUUID(), dueOnly = false) => send("/vocabulary/quiz", 201, { exam: "toeic", sessionId, dueOnly });
 const quizId = randomUUID();
@@ -87,15 +91,15 @@ assert.equal(last.awardedXp, 0);
 const [mastered] = await read("/vocabulary/words?memoryStatus=mastered");
 assert.equal(mastered.id, word.id);
 assert.equal(mastered.dueAt, last.dueAt);
-assert.deepEqual(await read("/progress/summary"), { completedAttempts: 1, savedWords: 1, masteredWords: 1, totalXp: 60 });
-assert.deepEqual(await read("/progress/summary", 200, other), { completedAttempts: 0, savedWords: 0, masteredWords: 0, totalXp: 0 });
+assert.deepEqual(await vocabularyTotals(), { completedAttempts: 1, savedWords: 1, masteredWords: 1, totalXp: 10, targetsMet: 1, personalRecords: 0 });
+assert.deepEqual(await vocabularyTotals(other), { completedAttempts: 0, savedWords: 0, masteredWords: 0, totalXp: 0, targetsMet: 0, personalRecords: 0 });
 const feed = await read("/progress/activities?page=1&pageSize=2");
 assert.equal(feed.hasMore, true);
 assert.equal(feed.items.length, 2);
 assert.ok((await read("/progress/activities?page=2&pageSize=2")).items.every(x => !feed.items.some(y => y.id === x.id)));
 const attempts = await read("/progress/activities?kind=attempt");
 assert.equal(attempts.items[0].id, attempt.id);
-assert.equal(attempts.items[0].xp, 50);
+assert.equal(attempts.items[0].xp, 0);
 const quizzes = await read("/progress/activities?kind=vocabulary");
 assert.equal(quizzes.items.length, 4);
 assert.equal(quizzes.items.reduce((xp, item) => xp + item.xp, 0), 10);

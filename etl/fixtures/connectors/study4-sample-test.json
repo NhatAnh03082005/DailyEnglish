@@ -1,0 +1,55 @@
+{
+  "format": "study4-package-v1",
+  "kind": "test",
+  "slug": "updated-delivery-hours",
+  "title": "Fixture Study4 · TOEIC Part 6",
+  "test": {
+    "id": "updated-delivery-hours",
+    "title": "Updated delivery hours",
+    "exam": "TOEIC",
+    "skill": "R",
+    "minutes": 10,
+    "parts": [
+      {
+        "part": 6,
+        "title": "Part 6",
+        "groups": [
+          {
+            "id": "delivery-notice",
+            "title": "Delivery notice",
+            "documents": [
+              "Starting Monday, the loading dock will open at 8 a.m. Drivers who arrive earlier should wait in the east lot. Please _____ your arrival time with the dispatch office by Friday."
+            ],
+            "items": [
+              {
+                "type": "MCQ",
+                "prompt": "Please _____ your arrival time with the dispatch office by Friday.",
+                "reason": "Sau please cần động từ nguyên mẫu.",
+                "choices": [
+                  {
+                    "key": "A",
+                    "text": "confirm"
+                  },
+                  {
+                    "key": "B",
+                    "text": "confirmation"
+                  },
+                  {
+                    "key": "C",
+                    "text": "confirmed"
+                  },
+                  {
+                    "key": "D",
+                    "text": "confirming"
+                  }
+                ],
+                "answer": "A"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "files": []
+}

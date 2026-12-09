@@ -11,5 +11,6 @@ export interface SaveWordRequest {
   lemma: string;
   sourceQuestionId: string;
   sourceAttemptId: string;
+  sourceOccurrenceId?: string;
   exam: ExamType;
 }

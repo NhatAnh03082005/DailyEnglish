@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { siteConfig } from "@/shared/config/site";
 
 import "@/features/demo/styles.css";
+import "@/features/vocabulary/vocabulary-study.css";
+import "@/features/writing/writing.css";
 
 export const metadata: Metadata = {
   metadataBase: siteConfig.siteUrl ? new URL(siteConfig.siteUrl) : undefined,

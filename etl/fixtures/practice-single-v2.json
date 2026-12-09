@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 2,
+  "sourceId": "fixture:practice-single-v2",
+  "kind": "test",
+  "title": "Fixture · Đề đơn TOEIC Part 6",
+  "tests": [
+    {
+      "sourceTestId": "updated-delivery-hours",
+      "title": "Updated delivery hours",
+      "exam": "toeic",
+      "skill": "reading",
+      "suggestedMinutes": 10,
+      "sections": [
+        {
+          "number": 6,
+          "title": "Part 6",
+          "groups": [
+            {
+              "id": "delivery-notice",
+              "title": "Delivery notice",
+              "passage": [
+                "Starting Monday, the loading dock will open at 8 a.m. Drivers who arrive earlier should wait in the east lot. Please _____ your arrival time with the dispatch office by Friday."
+              ],
+              "questions": [
+                {
+                  "type": "multiple-choice",
+                  "prompt": "Please _____ your arrival time with the dispatch office by Friday.",
+                  "options": [
+                    "confirm",
+                    "confirmation",
+                    "confirmed",
+                    "confirming"
+                  ],
+                  "correctIndex": 0,
+                  "explanation": "Sau please cần động từ nguyên mẫu."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "assets": []
+}

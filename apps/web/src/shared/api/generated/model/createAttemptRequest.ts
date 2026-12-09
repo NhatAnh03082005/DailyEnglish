@@ -6,16 +6,23 @@
  * OpenAPI spec version: 0.4.0
  */
 import type { CreateAttemptRequestMode } from './createAttemptRequestMode';
+import type { PracticeSelection } from './practiceSelection';
+import type { ScoreTarget } from './scoreTarget';
 
+/**
+ * Gửi một trong hai trường target hoặc targetCorrect.
+ */
 export interface CreateAttemptRequest {
   testId: string;
   /** @minimum 1 */
-  targetCorrect: number;
+  targetCorrect?: number;
+  target?: ScoreTarget;
   mode: CreateAttemptRequestMode;
   /**
      * @minimum 1
-     * @maximum 60
+     * @maximum 120
      * @nullable
      */
   timeLimitMinutes?: number | null;
+  selection?: PracticeSelection;
 }

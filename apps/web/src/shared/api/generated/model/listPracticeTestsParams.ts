@@ -6,12 +6,32 @@
  * OpenAPI spec version: 0.4.0
  */
 import type { ExamType } from './examType';
+import type { ListPracticeTestsCollection } from './listPracticeTestsCollection';
+import type { ListPracticeTestsScope } from './listPracticeTestsScope';
+import type { ListPracticeTestsSkill } from './listPracticeTestsSkill';
+import type { ListPracticeTestsSort } from './listPracticeTestsSort';
+import type { ListPracticeTestsStatus } from './listPracticeTestsStatus';
+import type { ListPracticeTestsTrack } from './listPracticeTestsTrack';
 
 export type ListPracticeTestsParams = {
   exam: ExamType;
   /**
-   * @minimum 1
+   * TOEIC dùng Part 1–7. IELTS dùng 0 cho toàn bài, 1–3 cho Reading và 1–4 cho Listening.
+   * @minimum 0
    * @maximum 7
    */
-  part: number;
+  part?: number;
+  /** Chỉ dùng cho IELTS Reading. */
+  track?: ListPracticeTestsTrack;
+  /** Kỹ năng IELTS hoặc kỹ năng TOEIC khi luyện theo kỹ năng hay làm mini test. */
+  skill?: ListPracticeTestsSkill;
+  scope?: ListPracticeTestsScope;
+  questionCount?: number;
+  questionType?: string;
+  /** @maxLength 120 */
+  q?: string;
+  collection?: ListPracticeTestsCollection;
+  status?: ListPracticeTestsStatus;
+  sort?: ListPracticeTestsSort;
+  savedOnly?: boolean;
 };

@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DailyEnglish staging draft v2",
+  "description": "Normalized staging content. The API additionally validates section ranges, unique IDs, media links, answer indices and fixture provenance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "sourceId", "kind", "title", "tests", "assets"],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "sourceId": { "type": "string", "pattern": "^[a-z0-9-]+:[a-z0-9-]+$" },
+    "kind": { "enum": ["test", "collection"] },
+    "title": { "$ref": "#/$defs/title" },
+    "tests": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/test" } },
+    "assets": { "type": "array", "maxItems": 160, "items": { "$ref": "#/$defs/asset" } }
+  },
+  "if": { "properties": { "kind": { "const": "test" } } },
+  "then": { "properties": { "tests": { "maxItems": 1 } } },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{1,80}$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceTestId", "title", "exam", "skill", "suggestedMinutes", "sections"],
+      "properties": {
+        "sourceTestId": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/title" },
+        "exam": { "enum": ["toeic", "ielts"] },
+        "skill": { "enum": ["reading", "listening", "listening-reading"] },
+        "track": { "enum": ["academic", "general"] },
+        "suggestedMinutes": { "type": "integer", "minimum": 1, "maximum": 120 },
+        "sections": { "type": "array", "minItems": 1, "maxItems": 7, "items": { "$ref": "#/$defs/section" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "exam": { "const": "ielts" }, "skill": { "const": "reading" } } },
+          "then": { "required": ["track"] },
+          "else": { "not": { "required": ["track"] } }
+        },
+        {
+          "if": { "properties": { "exam": { "const": "ielts" } } },
+          "then": { "properties": { "skill": { "enum": ["reading", "listening"] } } }
+        }
+      ]
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "title", "groups"],
+      "properties": {
+        "number": { "type": "integer", "minimum": 1, "maximum": 7 },
+        "title": { "$ref": "#/$defs/title" },
+        "groups": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/group" } }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "questions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/title" },
+        "passage": {
+          "type": "array", "minItems": 1, "maxItems": 3,
+          "items": { "type": "string", "minLength": 1, "maxLength": 12000 }
+        },
+        "listening": { "$ref": "#/$defs/listening" },
+        "questions": { "type": "array", "minItems": 1, "maxItems": 40, "items": { "$ref": "#/$defs/question" } }
+      },
+      "not": { "required": ["passage", "listening"] }
+    },
+    "listening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["audioId", "transcript"],
+      "properties": {
+        "audioId": { "$ref": "#/$defs/id" },
+        "imageId": { "$ref": "#/$defs/id" },
+        "transcript": {
+          "type": "array", "minItems": 1, "maxItems": 100,
+          "items": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "prompt", "explanation"],
+      "properties": {
+        "type": { "enum": ["multiple-choice", "matching", "matching-headings", "true-false-not-given", "completion", "form-completion", "note-completion"] },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "explanation": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "options": {
+          "type": "array", "minItems": 2, "maxItems": 8, "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 240 }
+        },
+        "correctIndex": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "acceptedAnswers": {
+          "type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+        },
+        "maxWords": { "type": "integer", "minimum": 1, "maximum": 5 }
+      },
+      "if": { "properties": { "type": { "enum": ["completion", "form-completion", "note-completion"] } } },
+      "then": {
+        "required": ["acceptedAnswers", "maxWords"],
+        "not": { "anyOf": [{ "required": ["options"] }, { "required": ["correctIndex"] }] }
+      },
+      "else": {
+        "required": ["options", "correctIndex"],
+        "not": { "anyOf": [{ "required": ["acceptedAnswers"] }, { "required": ["maxWords"] }] }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "contentType", "sha256", "objectKey", "size"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "contentType": { "enum": ["audio/mpeg", "image/png"] },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "objectKey": { "type": "string" },
+        "size": { "type": "integer", "minimum": 1 }
+      },
+      "if": { "properties": { "contentType": { "const": "audio/mpeg" } } },
+      "then": {
+        "properties": { "objectKey": { "pattern": "^v2/assets/[0-9a-f]{64}\\.mp3$" }, "size": { "maximum": 8388608 } }
+      },
+      "else": {
+        "properties": { "objectKey": { "pattern": "^v2/assets/[0-9a-f]{64}\\.png$" }, "size": { "maximum": 2097152 } }
+      }
+    }
+  }
+}

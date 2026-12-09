@@ -10,4 +10,13 @@
   border-color: var(--ielts);
   background: var(--ielts);
 }
+.ielts-exam .answer.selected { border-color: var(--ielts); background: var(--ielts-soft); }
+.ielts-exam .answer.selected .answer-key { background: var(--ielts); color: white; }
+.completion-answer { max-width: 420px; }
+.completion-answer .btn { justify-self: start; }
+.reading-question-picker { display: none; }
+.listening-part-picker { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1180px; margin: 0 auto 14px; }
+@media (max-width: 900px) {
+  .reading-question-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+}
 

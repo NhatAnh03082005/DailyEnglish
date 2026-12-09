@@ -1,0 +1,152 @@
+{
+  "format": "dol-package-v1",
+  "package": {
+    "type": "series",
+    "id": "ielts-skills-samples",
+    "name": "Fixture DOL · IELTS Reading và Listening"
+  },
+  "exercises": [
+    {
+      "code": "urban-seed-banks",
+      "name": "Urban seed banks",
+      "qualification": "IELTS",
+      "module": "READING",
+      "durationMinutes": 10,
+      "variant": "Academic",
+      "sections": [
+        {
+          "number": 1,
+          "label": "Passage 1",
+          "blocks": [
+            {
+              "code": "seed-banks",
+              "label": "How neighbourhood seed banks work",
+              "texts": [
+                "Urban seed banks lend seeds to local gardeners. At the end of the season, participants may return new seeds from their plants. Volunteers record the variety and date so that the next group can identify the seeds."
+              ],
+              "questions": [
+                {
+                  "kind": "headings",
+                  "stem": "Which heading best fits the passage?",
+                  "comment": "Đoạn đọc mô tả việc mượn, trồng rồi trả lại hạt giống.",
+                  "alternatives": [
+                    "A neighbourhood seed-sharing cycle",
+                    "A history of commercial farming",
+                    "The cost of food imports"
+                  ],
+                  "solution": 1
+                },
+                {
+                  "kind": "short-answer",
+                  "stem": "Volunteers record the variety and the _____.",
+                  "comment": "Đoạn đọc nêu rõ hai thông tin là giống và ngày.",
+                  "accepted": [
+                    "date"
+                  ],
+                  "maxTokens": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "library-notices",
+      "name": "Library notices",
+      "qualification": "IELTS",
+      "module": "READING",
+      "durationMinutes": 10,
+      "variant": "General Training",
+      "sections": [
+        {
+          "number": 1,
+          "label": "Passage 1",
+          "blocks": [
+            {
+              "code": "library-service",
+              "label": "Library notices",
+              "texts": [
+                "The children’s room will close on Wednesday for cleaning. The main reading room and the book return slots will remain open."
+              ],
+              "questions": [
+                {
+                  "kind": "true-false-not-given",
+                  "stem": "The library’s book return slots will be unavailable on Wednesday.",
+                  "comment": "Các khe trả sách vẫn mở vào thứ Tư.",
+                  "alternatives": [
+                    "True",
+                    "False",
+                    "Not Given"
+                  ],
+                  "solution": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "community-workshop",
+      "name": "Community workshop registration",
+      "qualification": "IELTS",
+      "module": "LISTENING",
+      "durationMinutes": 4,
+      "sections": [
+        {
+          "number": 1,
+          "label": "Section 1",
+          "blocks": [
+            {
+              "code": "workshop-form",
+              "label": "Ceramics workshop registration",
+              "recording": {
+                "audio": "workshop-audio",
+                "captions": [
+                  "Speaker 1: Hello. I’d like to book a place on the beginner ceramics workshop. My surname is Foster. That's F O S T E R.",
+                  "Speaker 2: Certainly. Shall I record twenty eight Mill Street as your address? Your enquiry form had eighteen.",
+                  "Speaker 1: Yes, twenty eight is right. And the best day for me is Saturday, if there's room. I can't attend on Friday.",
+                  "Speaker 2: Saturday still has places. It starts at ten fifteen. The session after lunch is for returning students. We meet in Studio Three. That's at the back of the building, past the reception desk.",
+                  "Speaker 1: Do I pay the thirty pound fee when I get there?",
+                  "Speaker 2: Yes. We supply all the clay, but please bring an apron. For the emergency contact, who should we call?",
+                  "Speaker 1: My sister, Nina. She's the easiest person to reach in the morning.",
+                  "Speaker 2: I'll send your confirmation by email today. If you're coming by bus, get off at the stop called Library. The Market stop is on the other side of town."
+                ]
+              },
+              "questions": [
+                {
+                  "kind": "form-gap",
+                  "stem": "Registration — surname: _____.",
+                  "comment": "Người gọi đánh vần họ Foster.",
+                  "accepted": [
+                    "Foster"
+                  ],
+                  "maxTokens": 1
+                },
+                {
+                  "kind": "form-gap",
+                  "stem": "Address — house number on Mill Street: _____.",
+                  "comment": "Người gọi xác nhận số nhà 28.",
+                  "accepted": [
+                    "28",
+                    "twenty-eight",
+                    "twenty eight"
+                  ],
+                  "maxTokens": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "code": "workshop-audio",
+      "filename": "workshop-audio.mp3",
+      "contentType": "audio/mpeg"
+    }
+  ]
+}

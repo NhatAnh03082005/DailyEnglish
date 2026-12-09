@@ -10,8 +10,14 @@ import type { VocabularyAnswerResult } from './vocabularyAnswerResult';
 export type VocabularyQuizExercisesItem = {
   exerciseId: string;
   wordId: string;
-  lemma: string;
-  phonetic: string;
+  /** @nullable */
+  lemma: string | null;
+  /** @nullable */
+  phonetic: string | null;
   options: string[];
+  /** @nullable */
+  prompt: string | null;
+  /** @nullable */
+  audioUrl: string | null;
   result: VocabularyAnswerResult | null;
 };

@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { authFrontendOrigin, relayBackendAuth } from "@/shared/auth/backend";
+import { authFrontendOrigin, isBackendAuthWrite, relayBackendAuth } from "@/shared/auth/backend";
 import { backendAuthEnabled, backendSessionCookie } from "@/shared/auth/config";
 
 type Context = { params: Promise<{ operation: string }> };
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest, { params }: Context) {
 
 export async function POST(request: NextRequest, { params }: Context) {
   const { operation } = await params;
-  if (!backendAuthEnabled || (operation !== "login" && operation !== "register" && operation !== "logout")) {
+  if (!backendAuthEnabled || !isBackendAuthWrite(operation)) {
     return error(404, "not_found", "Không tìm thấy API.");
   }
 
@@ -29,8 +29,21 @@ export async function POST(request: NextRequest, { params }: Context) {
       return error(415, "unsupported_media_type", "API yêu cầu dữ liệu JSON.");
     }
     if (Number(request.headers.get("Content-Length")) > 4096) return error(413, "payload_too_large", "Nội dung yêu cầu quá lớn.");
-    const body = await request.text();
-    if (new TextEncoder().encode(body).byteLength > 4096) return error(413, "payload_too_large", "Nội dung yêu cầu quá lớn.");
+    const decoder = new TextDecoder();
+    const reader = request.body?.getReader();
+    let bytes = 0;
+    let body = "";
+    if (reader) {
+      for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+        bytes += chunk.value.byteLength;
+        if (bytes > 4096) {
+          await reader.cancel();
+          return error(413, "payload_too_large", "Nội dung yêu cầu quá lớn.");
+        }
+        body += decoder.decode(chunk.value, { stream: true });
+      }
+      body += decoder.decode();
+    }
     return await relayBackendAuth(operation, token, body);
   } catch {
     return error(503, "backend_unavailable", "Dịch vụ đăng nhập đang tạm gián đoạn.");

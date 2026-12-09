@@ -6,11 +6,13 @@
  * OpenAPI spec version: 0.4.0
  */
 import type { MemoryStatus } from './memoryStatus';
+import type { XpLine } from './xpLine';
 
 export interface VocabularyAnswerResult {
   correct: boolean;
   newMemoryStatus: MemoryStatus;
   awardedXp: number;
+  rewards: XpLine[];
   answer: string;
   correctAnswer: string;
   dueAt: string;

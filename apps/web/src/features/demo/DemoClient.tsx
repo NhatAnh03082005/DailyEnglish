@@ -38,7 +38,7 @@ export function DemoClient({ html, options }: { html: string; options: DemoOptio
     }, { capture: true, signal });
 
     const query = new URLSearchParams(window.location.search);
-    const mock = createMockRuntime(settings, root, modals.current, navigate, query);
+    const mock = settings.backendHome ? undefined : createMockRuntime(settings, root, modals.current, navigate, query);
     const demo = createDemo(settings, (screen, state) => {
       if (!mock?.navigate(screen, state)) navigate(demoHref(screen, settings, state));
     }, root, modals.current, toasts.current, mock, navigate);

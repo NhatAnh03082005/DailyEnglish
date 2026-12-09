@@ -9,30 +9,64 @@ import type {
   AnswerConflict,
   AnswerMutationReceipt,
   AttemptResult,
+  AttemptReview,
   AttemptSnapshot,
+  AttemptVocabularyPage,
+  ChangePasswordRequest,
   ConflictResponse,
   CreateAttemptRequest,
   CreateVocabularyQuiz,
+  EquipLumiItemBody,
+  ErrorResponse,
   ForbiddenResponse,
+  ForgotPasswordRequest,
+  ForgotPasswordResponse,
+  GetLeaderboardParams,
+  HomeProgress,
+  LeaderboardPage,
+  LearnerProfile,
+  LearningGoals,
+  ListAdminVocabularySetsParams,
+  ListAdminVocabularySourcesParams,
+  ListAttemptVocabularyParams,
   ListPracticeTestsParams,
   ListProgressActivitiesParams,
+  ListPublishedVocabularySetsParams,
   ListVocabularyWordsParams,
+  ListWritingPromptsParams,
+  ListeningTranscript,
   LoginRequest,
+  LumiState,
   Mistake,
   NotFoundResponse,
   PracticeTestSummary,
   ProgressPage,
   ProgressSummary,
+  PublishVocabularySetRequest,
   RegisterRequest,
+  ResetPasswordRequest,
+  RetryAttemptMistakesBody,
   SaveAnswerRequest,
   SaveWordRequest,
+  SaveWriting,
   SavedWord,
   Session,
+  SetPracticeBookmarkBody,
+  StartWriting,
+  SubmitWriting,
   UnauthorizedResponse,
+  UpdateLearningGoalsRequest,
   ValidationErrorResponse,
   VocabularyAnswerRequest,
   VocabularyAnswerResult,
-  VocabularyQuiz
+  VocabularyQuiz,
+  VocabularySetDetailResponse,
+  VocabularySetDraftRequest,
+  VocabularySetPage,
+  VocabularySetSourcePage,
+  WritingConflict,
+  WritingPromptSummary,
+  WritingSnapshot
 } from './model';
 
 
@@ -219,6 +253,166 @@ export const logout = async ( options?: RequestInit): Promise<logoutResponse> =>
 
 
 
+export type forgotPasswordResponse202 = {
+  data: ForgotPasswordResponse
+  status: 202
+}
+
+export type forgotPasswordResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type forgotPasswordResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type forgotPasswordResponse503 = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type forgotPasswordResponseSuccess = (forgotPasswordResponse202) & {
+  headers: Headers;
+};
+export type forgotPasswordResponseError = (forgotPasswordResponse400 | forgotPasswordResponse403 | forgotPasswordResponse503) & {
+  headers: Headers;
+};
+
+export type forgotPasswordResponse = (forgotPasswordResponseSuccess | forgotPasswordResponseError)
+
+export const getForgotPasswordUrl = () => {
+
+
+
+
+  return `/api/backend/auth/forgot-password`
+}
+
+export const forgotPassword = async (forgotPasswordRequest: ForgotPasswordRequest, options?: RequestInit): Promise<forgotPasswordResponse> => {
+
+  const res = await fetch(getForgotPasswordUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', forgotPasswordRequest, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: forgotPasswordResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as forgotPasswordResponse
+}
+
+
+
+export type resetPasswordResponse204 = {
+  data: void
+  status: 204
+}
+
+export type resetPasswordResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type resetPasswordResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type resetPasswordResponseSuccess = (resetPasswordResponse204) & {
+  headers: Headers;
+};
+export type resetPasswordResponseError = (resetPasswordResponse400 | resetPasswordResponse403) & {
+  headers: Headers;
+};
+
+export type resetPasswordResponse = (resetPasswordResponseSuccess | resetPasswordResponseError)
+
+export const getResetPasswordUrl = () => {
+
+
+
+
+  return `/api/backend/auth/reset-password`
+}
+
+export const resetPassword = async (resetPasswordRequest: ResetPasswordRequest, options?: RequestInit): Promise<resetPasswordResponse> => {
+
+  const res = await fetch(getResetPasswordUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', resetPasswordRequest, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: resetPasswordResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as resetPasswordResponse
+}
+
+
+
+export type changePasswordResponse204 = {
+  data: void
+  status: 204
+}
+
+export type changePasswordResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type changePasswordResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type changePasswordResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type changePasswordResponseSuccess = (changePasswordResponse204) & {
+  headers: Headers;
+};
+export type changePasswordResponseError = (changePasswordResponse400 | changePasswordResponse401 | changePasswordResponse403) & {
+  headers: Headers;
+};
+
+export type changePasswordResponse = (changePasswordResponseSuccess | changePasswordResponseError)
+
+export const getChangePasswordUrl = () => {
+
+
+
+
+  return `/api/backend/auth/change-password`
+}
+
+export const changePassword = async (changePasswordRequest: ChangePasswordRequest, options?: RequestInit): Promise<changePasswordResponse> => {
+
+  const res = await fetch(getChangePasswordUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', changePasswordRequest, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: changePasswordResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as changePasswordResponse
+}
+
+
+
 export type getSessionResponse200 = {
   data: Session
   status: 200
@@ -373,6 +567,67 @@ export const listPracticeTests = async (params: ListPracticeTestsParams, options
 
   const data: listPracticeTestsResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as listPracticeTestsResponse
+}
+
+
+
+export type setPracticeBookmarkResponse204 = {
+  data: void
+  status: 204
+}
+
+export type setPracticeBookmarkResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type setPracticeBookmarkResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type setPracticeBookmarkResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type setPracticeBookmarkResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type setPracticeBookmarkResponseSuccess = (setPracticeBookmarkResponse204) & {
+  headers: Headers;
+};
+export type setPracticeBookmarkResponseError = (setPracticeBookmarkResponse400 | setPracticeBookmarkResponse401 | setPracticeBookmarkResponse403 | setPracticeBookmarkResponse404) & {
+  headers: Headers;
+};
+
+export type setPracticeBookmarkResponse = (setPracticeBookmarkResponseSuccess | setPracticeBookmarkResponseError)
+
+export const getSetPracticeBookmarkUrl = (testId: string,) => {
+
+
+
+
+  return `/api/backend/practice-tests/${testId}/bookmark`
+}
+
+export const setPracticeBookmark = async (testId: string,
+    setPracticeBookmarkBody: SetPracticeBookmarkBody, options?: RequestInit): Promise<setPracticeBookmarkResponse> => {
+
+  const res = await fetch(getSetPracticeBookmarkUrl(testId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', setPracticeBookmarkBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setPracticeBookmarkResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as setPracticeBookmarkResponse
 }
 
 
@@ -746,6 +1001,1083 @@ export const listAttemptMistakes = async (attemptId: string, options?: RequestIn
 
 
 
+export type getAttemptReviewResponse200 = {
+  data: AttemptReview
+  status: 200
+}
+
+export type getAttemptReviewResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getAttemptReviewResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getAttemptReviewResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+
+export type getAttemptReviewResponseSuccess = (getAttemptReviewResponse200) & {
+  headers: Headers;
+};
+export type getAttemptReviewResponseError = (getAttemptReviewResponse401 | getAttemptReviewResponse404 | getAttemptReviewResponse409) & {
+  headers: Headers;
+};
+
+export type getAttemptReviewResponse = (getAttemptReviewResponseSuccess | getAttemptReviewResponseError)
+
+export const getGetAttemptReviewUrl = (attemptId: string,) => {
+
+
+
+
+  return `/api/backend/attempts/${attemptId}/review`
+}
+
+export const getAttemptReview = async (attemptId: string, options?: RequestInit): Promise<getAttemptReviewResponse> => {
+
+  const res = await fetch(getGetAttemptReviewUrl(attemptId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAttemptReviewResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getAttemptReviewResponse
+}
+
+
+
+export type retryAttemptMistakesResponse201 = {
+  data: AttemptSnapshot
+  status: 201
+}
+
+export type retryAttemptMistakesResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type retryAttemptMistakesResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type retryAttemptMistakesResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type retryAttemptMistakesResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type retryAttemptMistakesResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+
+export type retryAttemptMistakesResponseSuccess = (retryAttemptMistakesResponse201) & {
+  headers: Headers;
+};
+export type retryAttemptMistakesResponseError = (retryAttemptMistakesResponse400 | retryAttemptMistakesResponse401 | retryAttemptMistakesResponse403 | retryAttemptMistakesResponse404 | retryAttemptMistakesResponse409) & {
+  headers: Headers;
+};
+
+export type retryAttemptMistakesResponse = (retryAttemptMistakesResponseSuccess | retryAttemptMistakesResponseError)
+
+export const getRetryAttemptMistakesUrl = (attemptId: string,) => {
+
+
+
+
+  return `/api/backend/attempts/${attemptId}/retry-mistakes`
+}
+
+export const retryAttemptMistakes = async (attemptId: string,
+    retryAttemptMistakesBody: RetryAttemptMistakesBody, options?: RequestInit): Promise<retryAttemptMistakesResponse> => {
+
+  const res = await fetch(getRetryAttemptMistakesUrl(attemptId),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', retryAttemptMistakesBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: retryAttemptMistakesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as retryAttemptMistakesResponse
+}
+
+
+
+export type listListeningTranscriptsResponse200 = {
+  data: ListeningTranscript[]
+  status: 200
+}
+
+export type listListeningTranscriptsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listListeningTranscriptsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type listListeningTranscriptsResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+
+export type listListeningTranscriptsResponseSuccess = (listListeningTranscriptsResponse200) & {
+  headers: Headers;
+};
+export type listListeningTranscriptsResponseError = (listListeningTranscriptsResponse401 | listListeningTranscriptsResponse404 | listListeningTranscriptsResponse409) & {
+  headers: Headers;
+};
+
+export type listListeningTranscriptsResponse = (listListeningTranscriptsResponseSuccess | listListeningTranscriptsResponseError)
+
+export const getListListeningTranscriptsUrl = (attemptId: string,) => {
+
+
+
+
+  return `/api/backend/attempts/${attemptId}/transcripts`
+}
+
+export const listListeningTranscripts = async (attemptId: string, options?: RequestInit): Promise<listListeningTranscriptsResponse> => {
+
+  const res = await fetch(getListListeningTranscriptsUrl(attemptId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listListeningTranscriptsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listListeningTranscriptsResponse
+}
+
+
+
+export type listAttemptVocabularyResponse200 = {
+  data: AttemptVocabularyPage
+  status: 200
+}
+
+export type listAttemptVocabularyResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type listAttemptVocabularyResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listAttemptVocabularyResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type listAttemptVocabularyResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+
+export type listAttemptVocabularyResponseSuccess = (listAttemptVocabularyResponse200) & {
+  headers: Headers;
+};
+export type listAttemptVocabularyResponseError = (listAttemptVocabularyResponse400 | listAttemptVocabularyResponse401 | listAttemptVocabularyResponse404 | listAttemptVocabularyResponse409) & {
+  headers: Headers;
+};
+
+export type listAttemptVocabularyResponse = (listAttemptVocabularyResponseSuccess | listAttemptVocabularyResponseError)
+
+export const getListAttemptVocabularyUrl = (attemptId: string,
+    params?: ListAttemptVocabularyParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/backend/attempts/${attemptId}/vocabulary?${stringifiedParams}` : `/api/backend/attempts/${attemptId}/vocabulary`
+}
+
+export const listAttemptVocabulary = async (attemptId: string,
+    params?: ListAttemptVocabularyParams, options?: RequestInit): Promise<listAttemptVocabularyResponse> => {
+
+  const res = await fetch(getListAttemptVocabularyUrl(attemptId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAttemptVocabularyResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAttemptVocabularyResponse
+}
+
+
+
+export type getListeningMediaResponse200AudioMpeg = {
+  data: Blob
+  status: 200
+}
+
+export type getListeningMediaResponse200ImagePng = {
+  data: Blob
+  status: 200
+}
+
+export type getListeningMediaResponse206AudioMpeg = {
+  data: Blob
+  status: 206
+}
+
+export type getListeningMediaResponse206ImagePng = {
+  data: Blob
+  status: 206
+}
+
+export type getListeningMediaResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getListeningMediaResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getListeningMediaResponse416 = {
+  data: void
+  status: 416
+}
+
+export type getListeningMediaResponseSuccess = (getListeningMediaResponse200AudioMpeg | getListeningMediaResponse200ImagePng | getListeningMediaResponse206AudioMpeg | getListeningMediaResponse206ImagePng) & {
+  headers: Headers;
+};
+export type getListeningMediaResponseError = (getListeningMediaResponse401 | getListeningMediaResponse404 | getListeningMediaResponse416) & {
+  headers: Headers;
+};
+
+export type getListeningMediaResponse = (getListeningMediaResponseSuccess | getListeningMediaResponseError)
+
+export const getGetListeningMediaUrl = (attemptId: string,
+    clipId: string,
+    kind: 'audio' | 'image',) => {
+
+
+
+
+  return `/api/backend/attempts/${attemptId}/media/${clipId}/${kind}`
+}
+
+export const getListeningMedia = async (attemptId: string,
+    clipId: string,
+    kind: 'audio' | 'image', options?: RequestInit): Promise<getListeningMediaResponse> => {
+
+  const res = await fetch(getGetListeningMediaUrl(attemptId,clipId,kind),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.blob();
+  const data: getListeningMediaResponse['data'] = body as getListeningMediaResponse['data']
+  return { data, status: res.status, headers: res.headers } as getListeningMediaResponse
+}
+
+
+
+export type listWritingPromptsResponse200 = {
+  data: WritingPromptSummary[]
+  status: 200
+}
+
+export type listWritingPromptsResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type listWritingPromptsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listWritingPromptsResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type listWritingPromptsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type listWritingPromptsResponseSuccess = (listWritingPromptsResponse200) & {
+  headers: Headers;
+};
+export type listWritingPromptsResponseError = (listWritingPromptsResponse400 | listWritingPromptsResponse401 | listWritingPromptsResponse403 | listWritingPromptsResponse404) & {
+  headers: Headers;
+};
+
+export type listWritingPromptsResponse = (listWritingPromptsResponseSuccess | listWritingPromptsResponseError)
+
+export const getListWritingPromptsUrl = (params?: ListWritingPromptsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/backend/writing/prompts?${stringifiedParams}` : `/api/backend/writing/prompts`
+}
+
+export const listWritingPrompts = async (params?: ListWritingPromptsParams, options?: RequestInit): Promise<listWritingPromptsResponse> => {
+
+  const res = await fetch(getListWritingPromptsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listWritingPromptsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listWritingPromptsResponse
+}
+
+
+
+export type startWritingAttemptResponse201 = {
+  data: WritingSnapshot
+  status: 201
+}
+
+export type startWritingAttemptResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type startWritingAttemptResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type startWritingAttemptResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type startWritingAttemptResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type startWritingAttemptResponseSuccess = (startWritingAttemptResponse201) & {
+  headers: Headers;
+};
+export type startWritingAttemptResponseError = (startWritingAttemptResponse400 | startWritingAttemptResponse401 | startWritingAttemptResponse403 | startWritingAttemptResponse404) & {
+  headers: Headers;
+};
+
+export type startWritingAttemptResponse = (startWritingAttemptResponseSuccess | startWritingAttemptResponseError)
+
+export const getStartWritingAttemptUrl = () => {
+
+
+
+
+  return `/api/backend/writing/attempts`
+}
+
+export const startWritingAttempt = async (startWriting: StartWriting, options?: RequestInit): Promise<startWritingAttemptResponse> => {
+
+  const res = await fetch(getStartWritingAttemptUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', startWriting, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: startWritingAttemptResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as startWritingAttemptResponse
+}
+
+
+
+export type getWritingAttemptResponse200 = {
+  data: WritingSnapshot
+  status: 200
+}
+
+export type getWritingAttemptResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type getWritingAttemptResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getWritingAttemptResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type getWritingAttemptResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getWritingAttemptResponseSuccess = (getWritingAttemptResponse200) & {
+  headers: Headers;
+};
+export type getWritingAttemptResponseError = (getWritingAttemptResponse400 | getWritingAttemptResponse401 | getWritingAttemptResponse403 | getWritingAttemptResponse404) & {
+  headers: Headers;
+};
+
+export type getWritingAttemptResponse = (getWritingAttemptResponseSuccess | getWritingAttemptResponseError)
+
+export const getGetWritingAttemptUrl = (attemptId: string,) => {
+
+
+
+
+  return `/api/backend/writing/attempts/${attemptId}`
+}
+
+export const getWritingAttempt = async (attemptId: string, options?: RequestInit): Promise<getWritingAttemptResponse> => {
+
+  const res = await fetch(getGetWritingAttemptUrl(attemptId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getWritingAttemptResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getWritingAttemptResponse
+}
+
+
+
+export type saveWritingDraftResponse200 = {
+  data: WritingSnapshot
+  status: 200
+}
+
+export type saveWritingDraftResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type saveWritingDraftResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type saveWritingDraftResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type saveWritingDraftResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type saveWritingDraftResponse409 = {
+  data: WritingConflict
+  status: 409
+}
+
+export type saveWritingDraftResponseSuccess = (saveWritingDraftResponse200) & {
+  headers: Headers;
+};
+export type saveWritingDraftResponseError = (saveWritingDraftResponse400 | saveWritingDraftResponse401 | saveWritingDraftResponse403 | saveWritingDraftResponse404 | saveWritingDraftResponse409) & {
+  headers: Headers;
+};
+
+export type saveWritingDraftResponse = (saveWritingDraftResponseSuccess | saveWritingDraftResponseError)
+
+export const getSaveWritingDraftUrl = (attemptId: string,) => {
+
+
+
+
+  return `/api/backend/writing/attempts/${attemptId}/draft`
+}
+
+export const saveWritingDraft = async (attemptId: string,
+    saveWriting: SaveWriting, options?: RequestInit): Promise<saveWritingDraftResponse> => {
+
+  const res = await fetch(getSaveWritingDraftUrl(attemptId),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', saveWriting, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: saveWritingDraftResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as saveWritingDraftResponse
+}
+
+
+
+export type submitWritingAttemptResponse200 = {
+  data: WritingSnapshot
+  status: 200
+}
+
+export type submitWritingAttemptResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type submitWritingAttemptResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type submitWritingAttemptResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type submitWritingAttemptResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type submitWritingAttemptResponse409 = {
+  data: WritingConflict
+  status: 409
+}
+
+export type submitWritingAttemptResponseSuccess = (submitWritingAttemptResponse200) & {
+  headers: Headers;
+};
+export type submitWritingAttemptResponseError = (submitWritingAttemptResponse400 | submitWritingAttemptResponse401 | submitWritingAttemptResponse403 | submitWritingAttemptResponse404 | submitWritingAttemptResponse409) & {
+  headers: Headers;
+};
+
+export type submitWritingAttemptResponse = (submitWritingAttemptResponseSuccess | submitWritingAttemptResponseError)
+
+export const getSubmitWritingAttemptUrl = (attemptId: string,) => {
+
+
+
+
+  return `/api/backend/writing/attempts/${attemptId}/submit`
+}
+
+export const submitWritingAttempt = async (attemptId: string,
+    submitWriting: SubmitWriting, options?: RequestInit): Promise<submitWritingAttemptResponse> => {
+
+  const res = await fetch(getSubmitWritingAttemptUrl(attemptId),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', submitWriting, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: submitWritingAttemptResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as submitWritingAttemptResponse
+}
+
+
+
+export type listAdminVocabularySourcesResponse200 = {
+  data: VocabularySetSourcePage
+  status: 200
+}
+
+export type listAdminVocabularySourcesResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type listAdminVocabularySourcesResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listAdminVocabularySourcesResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type listAdminVocabularySourcesResponseSuccess = (listAdminVocabularySourcesResponse200) & {
+  headers: Headers;
+};
+export type listAdminVocabularySourcesResponseError = (listAdminVocabularySourcesResponse400 | listAdminVocabularySourcesResponse401 | listAdminVocabularySourcesResponse403) & {
+  headers: Headers;
+};
+
+export type listAdminVocabularySourcesResponse = (listAdminVocabularySourcesResponseSuccess | listAdminVocabularySourcesResponseError)
+
+export const getListAdminVocabularySourcesUrl = (params: ListAdminVocabularySourcesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/backend/admin/etl/word-sources?${stringifiedParams}` : `/api/backend/admin/etl/word-sources`
+}
+
+export const listAdminVocabularySources = async (params: ListAdminVocabularySourcesParams, options?: RequestInit): Promise<listAdminVocabularySourcesResponse> => {
+
+  const res = await fetch(getListAdminVocabularySourcesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAdminVocabularySourcesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAdminVocabularySourcesResponse
+}
+
+
+
+export type listAdminVocabularySetsResponse200 = {
+  data: VocabularySetPage
+  status: 200
+}
+
+export type listAdminVocabularySetsResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type listAdminVocabularySetsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listAdminVocabularySetsResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type listAdminVocabularySetsResponseSuccess = (listAdminVocabularySetsResponse200) & {
+  headers: Headers;
+};
+export type listAdminVocabularySetsResponseError = (listAdminVocabularySetsResponse400 | listAdminVocabularySetsResponse401 | listAdminVocabularySetsResponse403) & {
+  headers: Headers;
+};
+
+export type listAdminVocabularySetsResponse = (listAdminVocabularySetsResponseSuccess | listAdminVocabularySetsResponseError)
+
+export const getListAdminVocabularySetsUrl = (params?: ListAdminVocabularySetsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/backend/admin/etl/word-sets?${stringifiedParams}` : `/api/backend/admin/etl/word-sets`
+}
+
+export const listAdminVocabularySets = async (params?: ListAdminVocabularySetsParams, options?: RequestInit): Promise<listAdminVocabularySetsResponse> => {
+
+  const res = await fetch(getListAdminVocabularySetsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAdminVocabularySetsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAdminVocabularySetsResponse
+}
+
+
+
+export type getAdminVocabularySetResponse200 = {
+  data: VocabularySetDetailResponse
+  status: 200
+}
+
+export type getAdminVocabularySetResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getAdminVocabularySetResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type getAdminVocabularySetResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getAdminVocabularySetResponseSuccess = (getAdminVocabularySetResponse200) & {
+  headers: Headers;
+};
+export type getAdminVocabularySetResponseError = (getAdminVocabularySetResponse401 | getAdminVocabularySetResponse403 | getAdminVocabularySetResponse404) & {
+  headers: Headers;
+};
+
+export type getAdminVocabularySetResponse = (getAdminVocabularySetResponseSuccess | getAdminVocabularySetResponseError)
+
+export const getGetAdminVocabularySetUrl = (id: string,) => {
+
+
+
+
+  return `/api/backend/admin/etl/word-sets/${id}`
+}
+
+export const getAdminVocabularySet = async (id: string, options?: RequestInit): Promise<getAdminVocabularySetResponse> => {
+
+  const res = await fetch(getGetAdminVocabularySetUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAdminVocabularySetResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getAdminVocabularySetResponse
+}
+
+
+
+export type saveVocabularySetResponse200 = {
+  data: VocabularySetDetailResponse
+  status: 200
+}
+
+export type saveVocabularySetResponse201 = {
+  data: VocabularySetDetailResponse
+  status: 201
+}
+
+export type saveVocabularySetResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type saveVocabularySetResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type saveVocabularySetResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type saveVocabularySetResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+
+export type saveVocabularySetResponseSuccess = (saveVocabularySetResponse200 | saveVocabularySetResponse201) & {
+  headers: Headers;
+};
+export type saveVocabularySetResponseError = (saveVocabularySetResponse400 | saveVocabularySetResponse401 | saveVocabularySetResponse403 | saveVocabularySetResponse409) & {
+  headers: Headers;
+};
+
+export type saveVocabularySetResponse = (saveVocabularySetResponseSuccess | saveVocabularySetResponseError)
+
+export const getSaveVocabularySetUrl = (id: string,) => {
+
+
+
+
+  return `/api/backend/admin/etl/word-sets/${id}`
+}
+
+export const saveVocabularySet = async (id: string,
+    vocabularySetDraftRequest: VocabularySetDraftRequest, options?: RequestInit): Promise<saveVocabularySetResponse> => {
+
+  const res = await fetch(getSaveVocabularySetUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', vocabularySetDraftRequest, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: saveVocabularySetResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as saveVocabularySetResponse
+}
+
+
+
+export type publishVocabularySetResponse200 = {
+  data: VocabularySetDetailResponse
+  status: 200
+}
+
+export type publishVocabularySetResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type publishVocabularySetResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type publishVocabularySetResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type publishVocabularySetResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type publishVocabularySetResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+
+export type publishVocabularySetResponseSuccess = (publishVocabularySetResponse200) & {
+  headers: Headers;
+};
+export type publishVocabularySetResponseError = (publishVocabularySetResponse400 | publishVocabularySetResponse401 | publishVocabularySetResponse403 | publishVocabularySetResponse404 | publishVocabularySetResponse409) & {
+  headers: Headers;
+};
+
+export type publishVocabularySetResponse = (publishVocabularySetResponseSuccess | publishVocabularySetResponseError)
+
+export const getPublishVocabularySetUrl = (id: string,) => {
+
+
+
+
+  return `/api/backend/admin/etl/word-sets/${id}/publish`
+}
+
+export const publishVocabularySet = async (id: string,
+    publishVocabularySetRequest: PublishVocabularySetRequest, options?: RequestInit): Promise<publishVocabularySetResponse> => {
+
+  const res = await fetch(getPublishVocabularySetUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', publishVocabularySetRequest, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: publishVocabularySetResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as publishVocabularySetResponse
+}
+
+
+
+export type listPublishedVocabularySetsResponse200 = {
+  data: VocabularySetPage
+  status: 200
+}
+
+export type listPublishedVocabularySetsResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type listPublishedVocabularySetsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listPublishedVocabularySetsResponseSuccess = (listPublishedVocabularySetsResponse200) & {
+  headers: Headers;
+};
+export type listPublishedVocabularySetsResponseError = (listPublishedVocabularySetsResponse400 | listPublishedVocabularySetsResponse401) & {
+  headers: Headers;
+};
+
+export type listPublishedVocabularySetsResponse = (listPublishedVocabularySetsResponseSuccess | listPublishedVocabularySetsResponseError)
+
+export const getListPublishedVocabularySetsUrl = (params?: ListPublishedVocabularySetsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/backend/vocabulary/sets?${stringifiedParams}` : `/api/backend/vocabulary/sets`
+}
+
+export const listPublishedVocabularySets = async (params?: ListPublishedVocabularySetsParams, options?: RequestInit): Promise<listPublishedVocabularySetsResponse> => {
+
+  const res = await fetch(getListPublishedVocabularySetsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPublishedVocabularySetsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPublishedVocabularySetsResponse
+}
+
+
+
+export type getPublishedVocabularySetResponse200 = {
+  data: VocabularySetDetailResponse
+  status: 200
+}
+
+export type getPublishedVocabularySetResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getPublishedVocabularySetResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getPublishedVocabularySetResponseSuccess = (getPublishedVocabularySetResponse200) & {
+  headers: Headers;
+};
+export type getPublishedVocabularySetResponseError = (getPublishedVocabularySetResponse401 | getPublishedVocabularySetResponse404) & {
+  headers: Headers;
+};
+
+export type getPublishedVocabularySetResponse = (getPublishedVocabularySetResponseSuccess | getPublishedVocabularySetResponseError)
+
+export const getGetPublishedVocabularySetUrl = (id: string,) => {
+
+
+
+
+  return `/api/backend/vocabulary/sets/${id}`
+}
+
+export const getPublishedVocabularySet = async (id: string, options?: RequestInit): Promise<getPublishedVocabularySetResponse> => {
+
+  const res = await fetch(getGetPublishedVocabularySetUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPublishedVocabularySetResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getPublishedVocabularySetResponse
+}
+
+
+
 export type listVocabularyWordsResponse200 = {
   data: SavedWord[]
   status: 200
@@ -866,6 +2198,70 @@ export const saveVocabularyWord = async (saveWordRequest: SaveWordRequest, optio
 
   const data: saveVocabularyWordResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as saveVocabularyWordResponse
+}
+
+
+
+export type readVocabularyWordAudioResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type readVocabularyWordAudioResponse206 = {
+  data: void
+  status: 206
+}
+
+export type readVocabularyWordAudioResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type readVocabularyWordAudioResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type readVocabularyWordAudioResponseSuccess = (readVocabularyWordAudioResponse200 | readVocabularyWordAudioResponse206) & {
+  headers: Headers;
+};
+export type readVocabularyWordAudioResponseError = (readVocabularyWordAudioResponse401 | readVocabularyWordAudioResponse404) & {
+  headers: Headers;
+};
+
+export type readVocabularyWordAudioResponse = (readVocabularyWordAudioResponseSuccess | readVocabularyWordAudioResponseError)
+
+export const getReadVocabularyWordAudioUrl = (wordId: string,) => {
+
+
+
+
+  return `/api/backend/vocabulary/words/media/${wordId}/audio`
+}
+
+export const readVocabularyWordAudio = async (wordId: string, options?: RequestInit): Promise<readVocabularyWordAudioResponse> => {
+
+  const res = await fetch(getReadVocabularyWordAudioUrl(wordId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  let body: unknown = null;
+  if (![204, 205, 304].includes(res.status)) {
+    if ((res.status === 206) || (res.status === 401) || (res.status === 404)) {
+      const text = await res.text();
+      body = text ? JSON.parse(text) : {};
+    } else {
+      body = await res.blob();
+    }
+  }
+  const data: readVocabularyWordAudioResponse['data'] = body as readVocabularyWordAudioResponse['data']
+  return { data, status: res.status, headers: res.headers } as readVocabularyWordAudioResponse
 }
 
 
@@ -1047,6 +2443,442 @@ export const submitVocabularyAnswer = async (vocabularyAnswerRequest: Vocabulary
 
 
 
+export type readVocabularyQuizAudioResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type readVocabularyQuizAudioResponse206 = {
+  data: void
+  status: 206
+}
+
+export type readVocabularyQuizAudioResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type readVocabularyQuizAudioResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type readVocabularyQuizAudioResponseSuccess = (readVocabularyQuizAudioResponse200 | readVocabularyQuizAudioResponse206) & {
+  headers: Headers;
+};
+export type readVocabularyQuizAudioResponseError = (readVocabularyQuizAudioResponse401 | readVocabularyQuizAudioResponse404) & {
+  headers: Headers;
+};
+
+export type readVocabularyQuizAudioResponse = (readVocabularyQuizAudioResponseSuccess | readVocabularyQuizAudioResponseError)
+
+export const getReadVocabularyQuizAudioUrl = (quizId: string,
+    exerciseId: string,) => {
+
+
+
+
+  return `/api/backend/vocabulary/quiz/${quizId}/media/${exerciseId}/audio`
+}
+
+export const readVocabularyQuizAudio = async (quizId: string,
+    exerciseId: string, options?: RequestInit): Promise<readVocabularyQuizAudioResponse> => {
+
+  const res = await fetch(getReadVocabularyQuizAudioUrl(quizId,exerciseId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  let body: unknown = null;
+  if (![204, 205, 304].includes(res.status)) {
+    if ((res.status === 206) || (res.status === 401) || (res.status === 404)) {
+      const text = await res.text();
+      body = text ? JSON.parse(text) : {};
+    } else {
+      body = await res.blob();
+    }
+  }
+  const data: readVocabularyQuizAudioResponse['data'] = body as readVocabularyQuizAudioResponse['data']
+  return { data, status: res.status, headers: res.headers } as readVocabularyQuizAudioResponse
+}
+
+
+
+export type getLearnerProfileResponse200 = {
+  data: LearnerProfile
+  status: 200
+}
+
+export type getLearnerProfileResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getLearnerProfileResponseSuccess = (getLearnerProfileResponse200) & {
+  headers: Headers;
+};
+export type getLearnerProfileResponseError = (getLearnerProfileResponse401) & {
+  headers: Headers;
+};
+
+export type getLearnerProfileResponse = (getLearnerProfileResponseSuccess | getLearnerProfileResponseError)
+
+export const getGetLearnerProfileUrl = () => {
+
+
+
+
+  return `/api/backend/account/profile`
+}
+
+export const getLearnerProfile = async ( options?: RequestInit): Promise<getLearnerProfileResponse> => {
+
+  const res = await fetch(getGetLearnerProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getLearnerProfileResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getLearnerProfileResponse
+}
+
+
+
+export type updateLearnerProfileResponse200 = {
+  data: LearnerProfile
+  status: 200
+}
+
+export type updateLearnerProfileResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type updateLearnerProfileResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type updateLearnerProfileResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type updateLearnerProfileResponseSuccess = (updateLearnerProfileResponse200) & {
+  headers: Headers;
+};
+export type updateLearnerProfileResponseError = (updateLearnerProfileResponse400 | updateLearnerProfileResponse401 | updateLearnerProfileResponse403) & {
+  headers: Headers;
+};
+
+export type updateLearnerProfileResponse = (updateLearnerProfileResponseSuccess | updateLearnerProfileResponseError)
+
+export const getUpdateLearnerProfileUrl = () => {
+
+
+
+
+  return `/api/backend/account/profile`
+}
+
+export const updateLearnerProfile = async (learnerProfile: LearnerProfile, options?: RequestInit): Promise<updateLearnerProfileResponse> => {
+
+  const res = await fetch(getUpdateLearnerProfileUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', learnerProfile, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: updateLearnerProfileResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as updateLearnerProfileResponse
+}
+
+
+
+export type getLearningGoalsResponse200 = {
+  data: LearningGoals
+  status: 200
+}
+
+export type getLearningGoalsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getLearningGoalsResponseSuccess = (getLearningGoalsResponse200) & {
+  headers: Headers;
+};
+export type getLearningGoalsResponseError = (getLearningGoalsResponse401) & {
+  headers: Headers;
+};
+
+export type getLearningGoalsResponse = (getLearningGoalsResponseSuccess | getLearningGoalsResponseError)
+
+export const getGetLearningGoalsUrl = () => {
+
+
+
+
+  return `/api/backend/account/goals`
+}
+
+export const getLearningGoals = async ( options?: RequestInit): Promise<getLearningGoalsResponse> => {
+
+  const res = await fetch(getGetLearningGoalsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getLearningGoalsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getLearningGoalsResponse
+}
+
+
+
+export type updateLearningGoalsResponse200 = {
+  data: LearningGoals
+  status: 200
+}
+
+export type updateLearningGoalsResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type updateLearningGoalsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type updateLearningGoalsResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type updateLearningGoalsResponseSuccess = (updateLearningGoalsResponse200) & {
+  headers: Headers;
+};
+export type updateLearningGoalsResponseError = (updateLearningGoalsResponse400 | updateLearningGoalsResponse401 | updateLearningGoalsResponse403) & {
+  headers: Headers;
+};
+
+export type updateLearningGoalsResponse = (updateLearningGoalsResponseSuccess | updateLearningGoalsResponseError)
+
+export const getUpdateLearningGoalsUrl = () => {
+
+
+
+
+  return `/api/backend/account/goals`
+}
+
+export const updateLearningGoals = async (updateLearningGoalsRequest: UpdateLearningGoalsRequest, options?: RequestInit): Promise<updateLearningGoalsResponse> => {
+
+  const res = await fetch(getUpdateLearningGoalsUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', updateLearningGoalsRequest, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: updateLearningGoalsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as updateLearningGoalsResponse
+}
+
+
+
+export type getLumiResponse200 = {
+  data: LumiState
+  status: 200
+}
+
+export type getLumiResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getLumiResponseSuccess = (getLumiResponse200) & {
+  headers: Headers;
+};
+export type getLumiResponseError = (getLumiResponse401) & {
+  headers: Headers;
+};
+
+export type getLumiResponse = (getLumiResponseSuccess | getLumiResponseError)
+
+export const getGetLumiUrl = () => {
+
+
+
+
+  return `/api/backend/lumi`
+}
+
+export const getLumi = async ( options?: RequestInit): Promise<getLumiResponse> => {
+
+  const res = await fetch(getGetLumiUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getLumiResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getLumiResponse
+}
+
+
+
+export type equipLumiItemResponse200 = {
+  data: LumiState
+  status: 200
+}
+
+export type equipLumiItemResponse400 = {
+  data: void
+  status: 400
+}
+
+export type equipLumiItemResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type equipLumiItemResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type equipLumiItemResponse409 = {
+  data: void
+  status: 409
+}
+
+export type equipLumiItemResponseSuccess = (equipLumiItemResponse200) & {
+  headers: Headers;
+};
+export type equipLumiItemResponseError = (equipLumiItemResponse400 | equipLumiItemResponse401 | equipLumiItemResponse403 | equipLumiItemResponse409) & {
+  headers: Headers;
+};
+
+export type equipLumiItemResponse = (equipLumiItemResponseSuccess | equipLumiItemResponseError)
+
+export const getEquipLumiItemUrl = () => {
+
+
+
+
+  return `/api/backend/lumi/equipment`
+}
+
+export const equipLumiItem = async (equipLumiItemBody: EquipLumiItemBody, options?: RequestInit): Promise<equipLumiItemResponse> => {
+
+  const res = await fetch(getEquipLumiItemUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', equipLumiItemBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: equipLumiItemResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as equipLumiItemResponse
+}
+
+
+
+export type getLeaderboardResponse200 = {
+  data: LeaderboardPage
+  status: 200
+}
+
+export type getLeaderboardResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type getLeaderboardResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getLeaderboardResponseSuccess = (getLeaderboardResponse200) & {
+  headers: Headers;
+};
+export type getLeaderboardResponseError = (getLeaderboardResponse400 | getLeaderboardResponse401) & {
+  headers: Headers;
+};
+
+export type getLeaderboardResponse = (getLeaderboardResponseSuccess | getLeaderboardResponseError)
+
+export const getGetLeaderboardUrl = (params?: GetLeaderboardParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/backend/leaderboard?${stringifiedParams}` : `/api/backend/leaderboard`
+}
+
+export const getLeaderboard = async (params?: GetLeaderboardParams, options?: RequestInit): Promise<getLeaderboardResponse> => {
+
+  const res = await fetch(getGetLeaderboardUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getLeaderboardResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getLeaderboardResponse
+}
+
+
+
 export type getProgressSummaryResponse200 = {
   data: ProgressSummary
   status: 200
@@ -1090,6 +2922,53 @@ export const getProgressSummary = async ( options?: RequestInit): Promise<getPro
 
   const data: getProgressSummaryResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as getProgressSummaryResponse
+}
+
+
+
+export type getHomeProgressResponse200 = {
+  data: HomeProgress
+  status: 200
+}
+
+export type getHomeProgressResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getHomeProgressResponseSuccess = (getHomeProgressResponse200) & {
+  headers: Headers;
+};
+export type getHomeProgressResponseError = (getHomeProgressResponse401) & {
+  headers: Headers;
+};
+
+export type getHomeProgressResponse = (getHomeProgressResponseSuccess | getHomeProgressResponseError)
+
+export const getGetHomeProgressUrl = () => {
+
+
+
+
+  return `/api/backend/progress/home`
+}
+
+export const getHomeProgress = async ( options?: RequestInit): Promise<getHomeProgressResponse> => {
+
+  const res = await fetch(getGetHomeProgressUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getHomeProgressResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getHomeProgressResponse
 }
 
 

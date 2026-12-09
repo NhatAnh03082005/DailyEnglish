@@ -1,0 +1,56 @@
+{
+  "format": "dol-package-v1",
+  "package": {
+    "type": "exercise",
+    "id": "urban-seed-banks",
+    "name": "Fixture DOL · IELTS Academic Reading"
+  },
+  "exercises": [
+    {
+      "code": "urban-seed-banks",
+      "name": "Urban seed banks",
+      "qualification": "IELTS",
+      "module": "READING",
+      "durationMinutes": 10,
+      "variant": "Academic",
+      "sections": [
+        {
+          "number": 1,
+          "label": "Passage 1",
+          "blocks": [
+            {
+              "code": "seed-banks",
+              "label": "How neighbourhood seed banks work",
+              "texts": [
+                "Urban seed banks lend seeds to local gardeners. At the end of the season, participants may return new seeds from their plants. Volunteers record the variety and date so that the next group can identify the seeds."
+              ],
+              "questions": [
+                {
+                  "kind": "headings",
+                  "stem": "Which heading best fits the passage?",
+                  "comment": "Đoạn đọc mô tả việc mượn, trồng rồi trả lại hạt giống.",
+                  "alternatives": [
+                    "A neighbourhood seed-sharing cycle",
+                    "A history of commercial farming",
+                    "The cost of food imports"
+                  ],
+                  "solution": 1
+                },
+                {
+                  "kind": "short-answer",
+                  "stem": "Volunteers record the variety and the _____.",
+                  "comment": "Đoạn đọc nêu rõ hai thông tin là giống và ngày.",
+                  "accepted": [
+                    "date"
+                  ],
+                  "maxTokens": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "resources": []
+}

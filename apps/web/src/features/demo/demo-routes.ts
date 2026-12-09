@@ -1,4 +1,5 @@
 import { routes } from "@/shared/lib/routes";
+import type { HomeProgress } from "@/shared/api/generated/model";
 
 const destinations = {
   home: routes.home,
@@ -31,8 +32,23 @@ export type DemoOptions = {
   screen: DemoScreen;
   exam?: "toeic" | "ielts";
   part?: string;
+  readingTrack?: "academic" | "general";
+  ieltsSection?: string;
+  ieltsSkill?: "reading" | "listening";
+  practiceScope?: "full" | "skill" | "mini" | "type";
+  practiceSkill?: "reading" | "listening";
+  practiceQuestionCount?: string;
+  practiceQuestionType?: string;
+  miniPart?: string;
+  catalogSearch?: string;
+  catalogCollection?: string;
+  catalogStatus?: string;
+  catalogSort?: string;
+  catalogSavedOnly?: boolean;
   attemptId?: string;
   practiceApi?: boolean;
+  backendHome?: boolean;
+  homeData?: HomeProgress;
   viewer?: {
     userId: string;
     displayName: string;

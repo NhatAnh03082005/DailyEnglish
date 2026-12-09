@@ -5,9 +5,13 @@
  * Hợp đồng FE-BE tối thiểu cho vertical slice TOEIC Part 5.
  * OpenAPI spec version: 0.4.0
  */
+import type { QuestionOption } from './questionOption';
+import type { ReadingPassage } from './readingPassage';
 
 export interface Mistake {
   questionId: string;
+  isCorrect: boolean;
+  options: QuestionOption[];
   prompt: string;
   order: number;
   /** @nullable */
@@ -20,4 +24,5 @@ export interface Mistake {
   /** @nullable */
   vocabularyLemma: string | null;
   vocabularySaved: boolean;
+  passage?: ReadingPassage;
 }

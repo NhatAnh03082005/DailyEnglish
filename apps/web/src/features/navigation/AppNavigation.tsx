@@ -17,7 +17,8 @@ export function AppNavigation({ mobile = false }: { mobile?: boolean }) {
   return (
     <nav className={mobile ? "mobile-nav" : "primary-nav"} aria-label="Khu học tập">
       {items.map((item) => (
-        <Link className={`${mobile ? "mobile-link" : "primary-link"}${pathname.startsWith(item.prefix) ? " active" : ""}`} href={item.href} key={item.prefix}>
+        <Link className={`${mobile ? "mobile-link" : "primary-link"}${pathname.startsWith(item.prefix) ||
+          (item.prefix === "/app/practice" && pathname.startsWith("/app/writing")) ? " active" : ""}`} href={item.href} key={item.prefix}>
           {mobile && <span className="mobile-nav-dot" aria-hidden="true" />}
           {item.label}
         </Link>

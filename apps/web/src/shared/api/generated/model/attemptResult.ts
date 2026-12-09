@@ -5,16 +5,43 @@
  * Hợp đồng FE-BE tối thiểu cho vertical slice TOEIC Part 5.
  * OpenAPI spec version: 0.4.0
  */
+import type { AttemptResultXpEligibility } from './attemptResultXpEligibility';
 import type { PracticeTestSummary } from './practiceTestSummary';
+import type { ScoreReference } from './scoreReference';
+import type { ScoreTarget } from './scoreTarget';
+import type { SkillScore } from './skillScore';
+import type { XpLine } from './xpLine';
 
 export interface AttemptResult {
   attemptId: string;
   status: 'submitted';
   correctCount: number;
   totalCount: number;
-  targetCorrect: number;
+  /** @nullable */
+  targetCorrect: number | null;
+  target?: ScoreTarget;
+  scoring?: ScoreReference;
+  sourceAttemptId?: string;
+  listening?: SkillScore;
+  reading?: SkillScore;
+  toeicTotalScore?: number;
   targetMet: boolean;
   awardedXp: number;
+  rewards: XpLine[];
+  /** @nullable */
+  xpEligibility: AttemptResultXpEligibility;
   submittedAt: string;
   test: PracticeTestSummary;
+  /**
+     * Band IELTS Reading ước tính cho bài 40 câu trong phạm vi bảng quy đổi.
+     * @minimum 0
+     * @maximum 9
+     */
+  readingBand?: number;
+  /**
+     * Band IELTS Listening ước tính cho bài 40 câu trong phạm vi bảng quy đổi.
+     * @minimum 0
+     * @maximum 9
+     */
+  listeningBand?: number;
 }

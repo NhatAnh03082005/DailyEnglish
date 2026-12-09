@@ -1,0 +1,41 @@
+.dialog {
+  border: 0;
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  color: var(--ink);
+  font-family: inherit;
+}
+
+.dialog::backdrop { background: rgba(20, 28, 45, .56); }
+
+.goalFields {
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.toeic { color: #1d4ed8; }
+.ielts { color: #b91c1c; }
+
+.inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.inputs input { min-width: 0; width: 100%; }
+.error { color: #b91c1c; }
+
+.profileActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notice { margin: 12px 0 0; color: #166534; }
+
+@media (max-width: 440px) {
+  .inputs { grid-template-columns: 1fr; }
+}

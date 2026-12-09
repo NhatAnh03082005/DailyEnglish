@@ -1,0 +1,67 @@
+services:
+  api:
+    image: ${DAILYENGLISH_RELEASE_API_IMAGE:?Set the API image tag}
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${DAILYENGLISH_RELEASE_ASPNETCORE_ENV:-Staging}
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DailyEnglish: ${DAILYENGLISH_RELEASE_DATABASE:?Set the database connection}
+      Auth__FrontendOrigin: ${DAILYENGLISH_RELEASE_SITE_URL:?Set the HTTPS site origin}
+      Etl__Enabled: ${DAILYENGLISH_RELEASE_ETL_ENABLED:-false}
+      Etl__WorkerKey: ${DAILYENGLISH_RELEASE_ETL_KEY:-}
+      Etl__S3Endpoint: ${DAILYENGLISH_RELEASE_S3_ENDPOINT:?Set the S3 endpoint}
+      Etl__S3Bucket: ${DAILYENGLISH_RELEASE_S3_BUCKET:?Set the bucket}
+      Etl__S3AccessKey: ${DAILYENGLISH_RELEASE_S3_ACCESS_KEY:?Set the S3 access key}
+      Etl__S3SecretKey: ${DAILYENGLISH_RELEASE_S3_SECRET_KEY:?Set the S3 secret key}
+      Email__SmtpHost: ${DAILYENGLISH_RELEASE_SMTP_HOST:?Set the SMTP host}
+      Email__SmtpPort: ${DAILYENGLISH_RELEASE_SMTP_PORT:-587}
+      Email__From: ${DAILYENGLISH_RELEASE_SMTP_FROM:?Set the sender}
+      Email__UseTls: "true"
+      Email__SmtpUsername: ${DAILYENGLISH_RELEASE_SMTP_USERNAME:-}
+      Email__SmtpPassword: ${DAILYENGLISH_RELEASE_SMTP_PASSWORD:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "2", "http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  web:
+    image: ${DAILYENGLISH_RELEASE_WEB_IMAGE:?Set the web image tag}
+    environment:
+      APP_ENV: ${DAILYENGLISH_RELEASE_APP_ENV:-staging}
+      SITE_URL: ${DAILYENGLISH_RELEASE_SITE_URL:?Set the HTTPS site origin}
+      DAILYENGLISH_AUTH_MODE: backend
+      BACKEND_API_ORIGIN: http://api:8080
+      AUTH_FRONTEND_ORIGIN: ${DAILYENGLISH_RELEASE_SITE_URL:?Set the HTTPS site origin}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DAILYENGLISH_RELEASE_WEB_PORT:-3000}:3000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => {if (!r.ok) process.exit(1)}).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  etl:
+    profiles: [etl]
+    image: ${DAILYENGLISH_RELEASE_ETL_IMAGE:-dailyenglish-etl:release}
+    environment:
+      ETL_API_ORIGIN: http://api:8080
+      ETL_WORKER_KEY: ${DAILYENGLISH_RELEASE_ETL_KEY:-}
+      ETL_S3_ENDPOINT: ${DAILYENGLISH_RELEASE_S3_ENDPOINT:?Set the S3 endpoint}
+      ETL_S3_BUCKET: ${DAILYENGLISH_RELEASE_S3_BUCKET:?Set the bucket}
+      ETL_SOURCE_CONTACT: ${DAILYENGLISH_RELEASE_ETL_CONTACT:-DailyEnglish}
+      AWS_ACCESS_KEY_ID: ${DAILYENGLISH_RELEASE_S3_ACCESS_KEY:?Set the S3 access key}
+      AWS_SECRET_ACCESS_KEY: ${DAILYENGLISH_RELEASE_S3_SECRET_KEY:?Set the S3 secret key}
+    volumes:
+      - type: bind
+        source: ${DAILYENGLISH_RELEASE_IMPORT_PATH:-../etl/imports}
+        target: /imports
+        read_only: true
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

@@ -11,4 +11,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf 
 WORKDIR /app
 COPY --from=build /out/ ./
 USER $APP_UID
-CMD ["sh", "-ec", "dotnet DailyEnglish.Api.dll --init-local && exec dotnet DailyEnglish.Api.dll"]
+CMD ["dotnet", "DailyEnglish.Api.dll"]

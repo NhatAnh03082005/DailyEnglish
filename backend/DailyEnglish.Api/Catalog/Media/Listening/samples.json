@@ -1,0 +1,107 @@
+[
+  {
+    "part": 1,
+    "title": "Packing Supplies",
+    "slug": "packing-supplies",
+    "minutes": 2,
+    "clipId": "5b18b0d0-1537-4975-9ef8-100000000021",
+    "hasImage": true,
+    "lines": [
+      { "text": "A. A man is sitting beside the table." },
+      { "text": "B. A man is stacking cardboard boxes." },
+      { "text": "C. A man is opening a window." },
+      { "text": "D. A man is hanging a notice on a wall." }
+    ],
+    "questions": [
+      {
+        "prompt": "Chọn câu mô tả đúng nhất về bức ảnh.",
+        "correct": "B",
+        "explanation": "Người đàn ông đang xếp một hộp bìa cứng lên trên một hộp khác."
+      }
+    ]
+  },
+  {
+    "part": 2,
+    "title": "Staff Briefing",
+    "slug": "staff-briefing",
+    "minutes": 2,
+    "clipId": "5b18b0d0-1537-4975-9ef8-200000000021",
+    "lines": [
+      { "text": "Where will the staff briefing take place?" },
+      { "text": "A. In the conference room on the second floor." },
+      { "text": "B. It starts at nine o'clock." },
+      { "text": "C. I sent the agenda yesterday." }
+    ],
+    "questions": [
+      {
+        "prompt": "Chọn lời đáp phù hợp nhất với câu hỏi bạn nghe được.",
+        "correct": "A",
+        "explanation": "Câu hỏi bắt đầu bằng ‘Where’, nên câu trả lời cần nêu địa điểm họp."
+      }
+    ]
+  },
+  {
+    "part": 3,
+    "title": "Cafe Delivery",
+    "slug": "cafe-delivery",
+    "minutes": 4,
+    "clipId": "5b18b0d0-1537-4975-9ef8-300000000021",
+    "lines": [
+      { "speaker": "Speaker 1", "text": "Hi, this is Sara from the Harbor Cafe. Our milk delivery was due at seven, but it hasn't arrived. Can you check on it?" },
+      { "speaker": "Speaker 2", "text": "Yes. The driver had to take a different route because the bridge is closed. She should be there by eight thirty." },
+      { "speaker": "Speaker 1", "text": "All right. Please ask her to use the side entrance. We'll be serving customers at the front by then." },
+      { "speaker": "Speaker 2", "text": "I'll message her now." }
+    ],
+    "questions": [
+      {
+        "prompt": "Why is Sara calling?",
+        "correct": "B",
+        "explanation": "Sara gọi để hỏi về chuyến giao sữa chưa đến.",
+        "options": ["To order coffee", "To check on a late delivery", "To report a broken refrigerator", "To change the cafe's opening hours"]
+      },
+      {
+        "prompt": "What caused the delay?",
+        "correct": "D",
+        "explanation": "Cây cầu bị đóng, nên tài xế phải đi đường khác.",
+        "options": ["A missing order form", "A vehicle repair", "A staff meeting", "A bridge closure"]
+      },
+      {
+        "prompt": "What does Sara ask the driver to do?",
+        "correct": "A",
+        "explanation": "Sara đề nghị tài xế dùng lối vào bên hông vì phía trước sẽ có khách.",
+        "options": ["Use the side entrance", "Call the customers", "Leave the milk outside", "Return after closing"]
+      }
+    ]
+  },
+  {
+    "part": 4,
+    "title": "Station Announcement",
+    "slug": "station-announcement",
+    "minutes": 4,
+    "clipId": "5b18b0d0-1537-4975-9ef8-400000000021",
+    "lines": [
+      { "text": "Attention, passengers. The eleven twenty train to Northgate will depart from platform six today instead of platform three. This change is due to maintenance on the tracks near platform three." },
+      { "text": "Please keep your ticket ready for inspection at the platform entrance. If you need step-free access, take the elevator beside the information desk. The train will depart at its scheduled time." }
+    ],
+    "questions": [
+      {
+        "prompt": "What is the main purpose of the announcement?",
+        "correct": "C",
+        "explanation": "Thông báo chính là thay đổi sân ga khởi hành từ số 3 sang số 6.",
+        "options": ["To announce a train cancellation", "To sell discounted tickets", "To announce a platform change", "To introduce a new train service"]
+      },
+      {
+        "prompt": "What should passengers have ready at the entrance?",
+        "correct": "A",
+        "explanation": "Hành khách cần chuẩn bị vé để nhân viên kiểm tra tại lối vào sân ga.",
+        "options": ["Their tickets", "Their passports", "A printed timetable", "A luggage tag"]
+      },
+      {
+        "prompt": "Where is the elevator?",
+        "correct": "D",
+        "explanation": "Thông báo chỉ dẫn thang máy ở cạnh quầy thông tin.",
+        "options": ["Next to the ticket machines", "At the end of platform three", "Across from the station cafe", "Beside the information desk"]
+      }
+    ]
+  }
+]

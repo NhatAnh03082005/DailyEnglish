@@ -1,0 +1,276 @@
+{
+  "schemaVersion": 2,
+  "sourceId": "fixture:practice-collection-v2",
+  "kind": "collection",
+  "title": "Fixture · Bộ đề TOEIC và IELTS",
+  "tests": [
+    {
+      "sourceTestId": "updated-delivery-hours",
+      "title": "Updated delivery hours",
+      "exam": "toeic",
+      "skill": "reading",
+      "suggestedMinutes": 10,
+      "sections": [
+        {
+          "number": 6,
+          "title": "Part 6",
+          "groups": [
+            {
+              "id": "delivery-notice",
+              "title": "Delivery notice",
+              "passage": [
+                "Starting Monday, the loading dock will open at 8 a.m. Drivers who arrive earlier should wait in the east lot. Please _____ your arrival time with the dispatch office by Friday."
+              ],
+              "questions": [
+                {
+                  "type": "multiple-choice",
+                  "prompt": "Please _____ your arrival time with the dispatch office by Friday.",
+                  "options": [
+                    "confirm",
+                    "confirmation",
+                    "confirmed",
+                    "confirming"
+                  ],
+                  "correctIndex": 0,
+                  "explanation": "Sau please cần động từ nguyên mẫu."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceTestId": "warehouse-pickup",
+      "title": "Warehouse pickup",
+      "exam": "toeic",
+      "skill": "reading",
+      "suggestedMinutes": 10,
+      "sections": [
+        {
+          "number": 7,
+          "title": "Part 7",
+          "groups": [
+            {
+              "id": "pickup-notices",
+              "title": "Warehouse email and customer reply",
+              "passage": [
+                "Pickup orders will move to the north entrance on Tuesday. Please bring the order confirmation and an ID.",
+                "I can collect order 561 during my lunch break. Please let me know if the north entrance accepts pickups at noon."
+              ],
+              "questions": [
+                {
+                  "type": "multiple-choice",
+                  "prompt": "Where should the customer pick up the order?",
+                  "options": [
+                    "The east entrance",
+                    "The north entrance",
+                    "The dispatch desk",
+                    "The loading dock"
+                  ],
+                  "correctIndex": 1,
+                  "explanation": "Email đầu tiên chỉ định lối vào phía bắc."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceTestId": "packing-supplies",
+      "title": "Packing Supplies",
+      "exam": "toeic",
+      "skill": "listening",
+      "suggestedMinutes": 2,
+      "sections": [
+        {
+          "number": 1,
+          "title": "Part 1",
+          "groups": [
+            {
+              "id": "packing-photo",
+              "title": "Packing Supplies",
+              "listening": {
+                "audioId": "packing-audio",
+                "imageId": "packing-image",
+                "transcript": [
+                  "A. A man is sitting beside the table.",
+                  "B. A man is stacking cardboard boxes.",
+                  "C. A man is opening a window.",
+                  "D. A man is hanging a notice on a wall."
+                ]
+              },
+              "questions": [
+                {
+                  "type": "multiple-choice",
+                  "prompt": "Chọn câu mô tả đúng nhất về bức ảnh.",
+                  "options": [
+                    "A",
+                    "B",
+                    "C",
+                    "D"
+                  ],
+                  "correctIndex": 1,
+                  "explanation": "Người đàn ông đang xếp các hộp bìa cứng."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceTestId": "urban-seed-banks",
+      "title": "Urban seed banks",
+      "exam": "ielts",
+      "skill": "reading",
+      "track": "academic",
+      "suggestedMinutes": 10,
+      "sections": [
+        {
+          "number": 1,
+          "title": "Passage 1",
+          "groups": [
+            {
+              "id": "seed-banks",
+              "title": "How neighbourhood seed banks work",
+              "passage": [
+                "Urban seed banks lend seeds to local gardeners. At the end of the season, participants may return new seeds from their plants. Volunteers record the variety and date so that the next group can identify the seeds."
+              ],
+              "questions": [
+                {
+                  "type": "matching-headings",
+                  "prompt": "Which heading best fits the passage?",
+                  "options": [
+                    "A neighbourhood seed-sharing cycle",
+                    "A history of commercial farming",
+                    "The cost of food imports"
+                  ],
+                  "correctIndex": 0,
+                  "explanation": "Đoạn đọc mô tả việc mượn, trồng rồi trả lại hạt giống."
+                },
+                {
+                  "type": "completion",
+                  "prompt": "Volunteers record the variety and the _____.",
+                  "acceptedAnswers": [
+                    "date"
+                  ],
+                  "maxWords": 1,
+                  "explanation": "Đoạn đọc nêu rõ hai thông tin là giống và ngày."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceTestId": "library-notices",
+      "title": "Library notices",
+      "exam": "ielts",
+      "skill": "reading",
+      "track": "general",
+      "suggestedMinutes": 10,
+      "sections": [
+        {
+          "number": 1,
+          "title": "Passage 1",
+          "groups": [
+            {
+              "id": "library-service",
+              "title": "Library notices",
+              "passage": [
+                "The children’s room will close on Wednesday for cleaning. The main reading room and the book return slots will remain open."
+              ],
+              "questions": [
+                {
+                  "type": "true-false-not-given",
+                  "prompt": "The library’s book return slots will be unavailable on Wednesday.",
+                  "options": [
+                    "True",
+                    "False",
+                    "Not Given"
+                  ],
+                  "correctIndex": 1,
+                  "explanation": "Các khe trả sách vẫn mở vào thứ Tư."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceTestId": "community-workshop",
+      "title": "Community workshop registration",
+      "exam": "ielts",
+      "skill": "listening",
+      "suggestedMinutes": 4,
+      "sections": [
+        {
+          "number": 1,
+          "title": "Section 1",
+          "groups": [
+            {
+              "id": "workshop-form",
+              "title": "Ceramics workshop registration",
+              "listening": {
+                "audioId": "workshop-audio",
+                "transcript": [
+                  "Speaker 1: Hello. I’d like to book a place on the beginner ceramics workshop. My surname is Foster. That's F O S T E R.",
+                  "Speaker 2: Certainly. Shall I record twenty eight Mill Street as your address? Your enquiry form had eighteen.",
+                  "Speaker 1: Yes, twenty eight is right. And the best day for me is Saturday, if there's room. I can't attend on Friday.",
+                  "Speaker 2: Saturday still has places. It starts at ten fifteen. The session after lunch is for returning students. We meet in Studio Three. That's at the back of the building, past the reception desk.",
+                  "Speaker 1: Do I pay the thirty pound fee when I get there?",
+                  "Speaker 2: Yes. We supply all the clay, but please bring an apron. For the emergency contact, who should we call?",
+                  "Speaker 1: My sister, Nina. She's the easiest person to reach in the morning.",
+                  "Speaker 2: I'll send your confirmation by email today. If you're coming by bus, get off at the stop called Library. The Market stop is on the other side of town."
+                ]
+              },
+              "questions": [
+                {
+                  "type": "form-completion",
+                  "prompt": "Registration — surname: _____.",
+                  "acceptedAnswers": [
+                    "Foster"
+                  ],
+                  "maxWords": 1,
+                  "explanation": "Người gọi đánh vần họ Foster."
+                },
+                {
+                  "type": "form-completion",
+                  "prompt": "Address — house number on Mill Street: _____.",
+                  "acceptedAnswers": [
+                    "28",
+                    "twenty-eight",
+                    "twenty eight"
+                  ],
+                  "maxWords": 2,
+                  "explanation": "Người gọi xác nhận số nhà 28."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "packing-audio",
+      "fileName": "packing-audio.mp3",
+      "contentType": "audio/mpeg"
+    },
+    {
+      "id": "packing-image",
+      "fileName": "packing-image.png",
+      "contentType": "image/png"
+    },
+    {
+      "id": "workshop-audio",
+      "fileName": "workshop-audio.mp3",
+      "contentType": "audio/mpeg"
+    }
+  ]
+}

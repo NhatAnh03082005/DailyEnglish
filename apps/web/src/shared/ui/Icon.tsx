@@ -18,6 +18,7 @@ export type IconName =
   | "home"
   | "lock"
   | "pause"
+  | "paw"
   | "play"
   | "progress"
   | "search"
@@ -30,6 +31,7 @@ export type IconName =
   | "words";
 
 const paths: Record<IconName, React.ReactNode> = {
+  paw: <><circle cx="6" cy="8" r="2"/><circle cx="9" cy="4" r="2"/><circle cx="15" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><path d="M12 10c-3.5 0-6 2.7-6 5.5S8.1 20 10.5 19c1-.4 2-.4 3 0 2.4 1 4.5-.7 4.5-3.5 0-2.8-2.5-5.5-6-5.5Z"/></>,
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></>,
   book: <><path d="M4 5.5A3.5 3.5 0 0 1 7.5 2H11v18H7.5A3.5 3.5 0 0 0 4 23z"/><path d="M20 5.5A3.5 3.5 0 0 0 16.5 2H13v18h3.5A3.5 3.5 0 0 1 20 23z"/></>,
   bookmark: <path d="M6 3h12v18l-6-4-6 4z" />,

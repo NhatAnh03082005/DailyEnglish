@@ -11,6 +11,6 @@ export default async function Page({ params, searchParams }: {
   searchParams: Promise<DemoQuery>;
 }) {
   const [{ attemptId }, query] = await Promise.all([params, searchParams]);
-  if (usesApiAttempt(attemptId, query)) return <ApiAttemptRoute id={attemptId} screen="mistakes" />;
+  if (usesApiAttempt(attemptId, query)) return <ApiAttemptRoute id={attemptId} screen="mistakes" showAll={query.review === "all"} />;
   return <DemoPage screen="mistakes" attemptId={attemptId} exam={examFromQuery(query, "toeic")} />;
 }

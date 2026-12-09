@@ -5,12 +5,14 @@
  * Hợp đồng FE-BE tối thiểu cho vertical slice TOEIC Part 5.
  * OpenAPI spec version: 0.4.0
  */
+import type { ExamType } from './examType';
 import type { ProgressPageItemsItemKind } from './progressPageItemsItemKind';
 
 export type ProgressPageItemsItem = {
   id: string;
   kind: ProgressPageItemsItemKind;
   title: string;
+  exam: ExamType;
   occurredAt: string;
   correct: number;
   total: number;

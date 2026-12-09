@@ -2,8 +2,14 @@ import "server-only";
 
 import { backendSessionCookie } from "./config";
 
-export type BackendAuthOperation = "login" | "register" | "logout" | "session" | "admin-access";
+const authWrites = ["login", "register", "logout", "forgot-password", "reset-password", "change-password"] as const;
+type BackendAuthWrite = (typeof authWrites)[number];
+export type BackendAuthOperation = BackendAuthWrite | "session" | "admin-access";
 export type BackendSession = { userId: string; displayName: string; role: "learner" | "admin" };
+
+export function isBackendAuthWrite(value: string): value is BackendAuthWrite {
+  return authWrites.some(operation => operation === value);
+}
 
 export class BackendAuthUnavailable extends Error {
   constructor() {
@@ -24,12 +30,16 @@ export function authFrontendOrigin() {
   return configuredOrigin(process.env.AUTH_FRONTEND_ORIGIN ?? "http://localhost:3000");
 }
 
+export function backendApiOrigin() {
+  return configuredOrigin(process.env.BACKEND_API_ORIGIN ?? "http://localhost:5000");
+}
+
 export function isBackendSessionToken(token: string | undefined): token is string {
   return typeof token === "string" && /^[a-f0-9]{64}$/i.test(token);
 }
 
 export async function backendAuthRequest(operation: BackendAuthOperation, token?: string, body?: string) {
-  const origin = configuredOrigin(process.env.BACKEND_API_ORIGIN ?? "http://localhost:5000");
+  const origin = backendApiOrigin();
   const method = operation === "session" || operation === "admin-access" ? "GET" : "POST";
   const path = operation === "admin-access" ? "/api/admin/access" : `/api/auth/${operation}`;
   const headers = new Headers({ Accept: "application/json" });

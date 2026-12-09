@@ -2,8 +2,8 @@ import { routes } from "@/shared/lib/routes";
 
 import { registerAction } from "./actions";
 import styles from "./Auth.module.css";
-import { PasswordField } from "./AuthControls";
-import { AuthEmailField, AuthForm, type AuthScreenProps } from "./AuthForm";
+import { AuthEmailField, PasswordField } from "./AuthControls";
+import { AuthForm, type AuthScreenProps } from "./AuthForm";
 
 export function RegisterScreen(props: AuthScreenProps) {
   return (

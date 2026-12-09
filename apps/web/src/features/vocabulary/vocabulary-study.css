@@ -1,0 +1,79 @@
+.vocabulary-memory {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.vocabulary-memory small {
+  color: var(--muted);
+}
+
+.vocabulary-study-nav {
+  margin-bottom: 18px;
+}
+
+.vocabulary-quiz-modes {
+  display: grid;
+  gap: 8px;
+  margin: 20px 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.vocabulary-quiz-modes legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.vocabulary-quiz-modes .quiz-option {
+  min-height: 58px;
+  cursor: pointer;
+}
+
+.vocabulary-quiz-modes .quiz-option:has(:checked) {
+  border-color: var(--toeic);
+}
+
+.vocabulary-quiz-modes small {
+  display: block;
+  color: var(--muted);
+}
+
+.vocabulary-quiz-modes input { accent-color: var(--toeic); }
+.ielts-exam .vocabulary-quiz-modes input { accent-color: var(--ielts); }
+.ielts-exam .vocabulary-quiz-modes .quiz-option:has(:checked) { border-color: var(--ielts); }
+
+.vocabulary-quiz-answer {
+  margin-block: 20px;
+}
+
+.vocabulary-quiz-answer input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+}
+
+.vocabulary-quiz-answer label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.vocabulary-quiz-audio {
+  max-width: 100%;
+  margin-block: 12px;
+}
+
+.vocabulary-quiz-feedback {
+  margin-top: 16px;
+}
+
+.ielts-exam .flashcard .word-type,
+.ielts-exam .flash-audio,
+.ielts-exam .quiz-kicker { color: var(--ielts); }
+
+.ielts-exam .flash-audio { background: var(--ielts-soft); }

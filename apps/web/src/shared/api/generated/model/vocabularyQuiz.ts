@@ -5,9 +5,13 @@
  * Hợp đồng FE-BE tối thiểu cho vertical slice TOEIC Part 5.
  * OpenAPI spec version: 0.4.0
  */
+import type { ExamType } from './examType';
 import type { VocabularyQuizExercisesItem } from './vocabularyQuizExercisesItem';
+import type { VocabularyQuizMode } from './vocabularyQuizMode';
 
 export interface VocabularyQuiz {
   id: string;
+  exam: ExamType;
+  mode: VocabularyQuizMode;
   exercises: VocabularyQuizExercisesItem[];
 }

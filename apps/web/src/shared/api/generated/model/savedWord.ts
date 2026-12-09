@@ -7,6 +7,7 @@
  */
 import type { ExamType } from './examType';
 import type { MemoryStatus } from './memoryStatus';
+import type { SavedWordSourceKind } from './savedWordSourceKind';
 
 export interface SavedWord {
   id: string;
@@ -19,6 +20,27 @@ export interface SavedWord {
   sourceAttemptId: string;
   sourceQuestionId: string;
   sourceTitle: string;
+  sourceKind?: SavedWordSourceKind;
+  /** @nullable */
+  sourceOccurrenceId?: string | null;
+  /** @nullable */
+  testVersionId?: string | null;
+  /** @nullable */
+  frequency?: number | null;
+  /** @nullable */
+  definition?: string | null;
+  /** @nullable */
+  partOfSpeech?: string | null;
+  /** @nullable */
+  example?: string | null;
+  /** @nullable */
+  pronunciationUrl?: string | null;
   dueAt: string;
   isDue: boolean;
+  /** Đã lưu từ một câu làm sai hoặc bỏ trống. */
+  fromMistake: boolean;
+  /** @minimum 0 */
+  correctCount: number;
+  /** @minimum 0 */
+  incorrectCount: number;
 }

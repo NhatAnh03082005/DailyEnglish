@@ -12,11 +12,15 @@ export function createDemo(options, navigate, app, modalRoot, toastRoot, mock, n
     practicePart: '5',
     practiceSkill: 'reading',
     practiceTrack: 'academic',
+    practiceSection: '1',
     practiceQuestions: '25',
+    practiceMiniPart: 'all',
+    practiceQuestionType: '',
     practiceCollection: 'all',
     practiceStatus: 'all',
     practiceSort: 'newest',
     practiceSearch: '',
+    practiceSavedOnly: false,
     setupMode: 'simulation',
     flashFlipped: false,
     audioPlaying: false,
@@ -29,6 +33,28 @@ export function createDemo(options, navigate, app, modalRoot, toastRoot, mock, n
     if (options.part) {
       state.practiceOption = 'part';
       state.practicePart = options.part;
+    }
+    if (options.readingTrack) state.practiceTrack = options.readingTrack;
+    if (options.ieltsSkill) state.practiceSkill = options.ieltsSkill;
+    if (options.ieltsSection) {
+      state.practiceOption = 'section';
+      state.practiceSection = options.ieltsSection;
+    }
+    if (options.practiceApi && options.practiceScope) {
+      state.practiceOption = options.practiceScope === 'type' ? 'mini' : options.practiceScope;
+      state.practiceSkill = options.practiceSkill || state.practiceSkill;
+      state.practiceMiniPart = options.miniPart || 'all';
+      state.practiceQuestions = options.practiceQuestionCount || (state.practiceMode === 'toeic' ? '25' : state.practiceSkill === 'reading' ? '13' : '10');
+      state.practiceQuestionType = options.practiceScope === 'type' ? options.practiceQuestionType || '' : '';
+    }
+    if (options.practiceApi) {
+      state.practiceSearch = options.catalogSearch ?? '';
+      if (['dailyenglish', 'wikibooks', 'etl-fixture', 'study4', 'dol'].includes(options.catalogCollection))
+        state.practiceCollection = options.catalogCollection;
+      if (['new', 'in_progress', 'completed'].includes(options.catalogStatus))
+        state.practiceStatus = options.catalogStatus;
+      if (['title', 'newest', 'saved'].includes(options.catalogSort)) state.practiceSort = options.catalogSort;
+      state.practiceSavedOnly = Boolean(options.catalogSavedOnly);
     }
   }
   state.resultMode = options.exam || 'toeic';
@@ -50,7 +76,7 @@ export function createDemo(options, navigate, app, modalRoot, toastRoot, mock, n
     if (screen === 'practice') return practice.practicePage();
     if (screen === 'toeic' || screen === 'ielts') return practice.libraryPage(screen);
     if (screen === 'vocab') return vocabHubPage(tools);
-    return legacy.markup(screen) ?? homePage(tools);
+    return legacy.markup(screen) ?? homePage(tools, options);
   }
 
   function render(preserveScroll = false) {

@@ -30,6 +30,17 @@ internal sealed class Sessions(CatalogDbContext database, IWebHostEnvironment en
         await database.UserSessions.Where(session => session.TokenHash == hash).ExecuteDeleteAsync(cancellationToken);
     }
 
+    public Task<int> RevokeAllAsync(Guid userId, CancellationToken ct) =>
+        database.UserSessions.Where(session => session.UserId == userId).ExecuteDeleteAsync(ct);
+
+    public Task<bool> IsActiveAsync(Guid userId, string? token, CancellationToken ct)
+    {
+        if (!IsToken(token)) return Task.FromResult(false);
+        var hash = Hash(token!);
+        var now = DateTimeOffset.UtcNow;
+        return database.UserSessions.AnyAsync(session => session.UserId == userId && session.TokenHash == hash && session.ExpiresAt > now, ct);
+    }
+
     public void SetCookie(HttpContext context, SessionTicket ticket)
     {
         var options = CookieOptions(context);

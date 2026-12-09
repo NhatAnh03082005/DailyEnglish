@@ -1,7 +1,7 @@
 /* IELTS result pages consistently use the IELTS red theme. */
 .results-page.ielts-theme .eyebrow { color: var(--ielts) !important; }
 .results-page.ielts-theme .result-hero { background: linear-gradient(120deg,#fff,#fff0f1) !important; border-color: #f3d2d4 !important; }
-.results-page.ielts-theme .score-ring { background: conic-gradient(var(--ielts) 0 72%,#f2e3e4 72%) !important; }
+.results-page.ielts-theme .score-ring { background: conic-gradient(var(--ielts) var(--score-progress, 72%), #f2e3e4 0) !important; }
 .results-page.ielts-theme .score-value strong,
 .results-page.ielts-theme .reward-line b { color: var(--ielts) !important; }
 .results-page.ielts-theme .bar-track i { background: var(--ielts) !important; }

@@ -1,0 +1,94 @@
+name: DailyEnglish CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          global-json-file: backend/global.json
+      - name: Install frontend dependencies
+        working-directory: apps/web
+        run: npm ci
+      - name: Lint, typecheck, test and build frontend
+        working-directory: apps/web
+        env:
+          APP_ENV: staging
+          DAILYENGLISH_AUTH_MODE: backend
+          NEXT_TELEMETRY_DISABLED: 1
+        run: |
+          npm run check
+          npm run build
+      - name: Verify generated OpenAPI client
+        working-directory: apps/web
+        run: |
+          npm run api:generate
+          test -z "$(git status --porcelain -- src/shared/api/generated)"
+      - name: Build ASP.NET Core
+        working-directory: backend
+        run: dotnet build DailyEnglish.Api/DailyEnglish.Api.csproj --configuration Release
+      - name: Compile Python worker and check integration script syntax
+        run: |
+          python3 -m compileall -q etl/src
+          for script in infrastructure/*.mjs; do node --check "$script"; done
+
+  docker:
+    name: Docker / ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [core, rankings, sources, sets, release, upgrade]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install Chromium for browser tests
+        if: contains(fromJSON('["core","rankings","release"]'), matrix.group)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dailyenglish-playwright" --no-save --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/dailyenglish-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          echo "DAILYENGLISH_TEST_PLAYWRIGHT=$RUNNER_TEMP/dailyenglish-playwright/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+      - name: Run isolated Docker suite
+        env:
+          TEST_GROUP: ${{ matrix.group }}
+        run: node infrastructure/run-b13-local.mjs "$TEST_GROUP"
+      - name: Upload test summaries
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dailyenglish-${{ matrix.group }}
+          path: |
+            .local/b13-*/results.json
+            .local/b13-*/*-result.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

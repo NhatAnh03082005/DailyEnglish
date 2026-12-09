@@ -1,13 +1,15 @@
 # DailyEnglish – Kế hoạch Backend và tích hợp Frontend
 
 > **Ngày lập:** 07/12/2026  
-> **Trạng thái:** B0–B3 đã nghiệm thu trên Docker local. B4 là mốc tiếp theo.  
+> **Cập nhật:** 09/12/2026
+>
+> **Trạng thái:** B13 đã nghiệm thu trên Docker local, gồm luồng học viên và Admin, nâng cấp từ bản B3, sao lưu và khôi phục PostgreSQL cùng S3. Việc chạy GitHub Actions trên GitHub, xác minh B7.2 với dữ liệu Study4/DOL được cấp quyền và nghiệm thu trên môi trường phát hành được theo dõi tại [mốc B6–B13](#9-lộ-trình-hoàn-thiện-phiên-bản-đầu).
 > **Mốc đầu tiên:** TOEIC Part 5 từ đăng nhập đến kết quả, lưu từ và xem tiến bộ với API thật.  
 > **Tài liệu:** [Plan FE](./FE_SEARCH_READY_PLAN.md) · [Yêu cầu sản phẩm](./PROJECT_IDEA.md) · [Kế hoạch tổng thể](./IMPLEMENTATION_PLAN.md) · [OpenAPI khởi điểm](./apps/web/openapi/dailyenglish.v1.yaml)
 
 ## 1. Phạm vi và thứ tự bàn giao
 
-FE Next.js dùng ASP.NET Core cho tài khoản, phiên và phân quyền từ B1. B2 nối đề TOEIC Part 5 tự soạn của B0 với bài làm và chấm điểm. B3 nối từ trong câu sai, thư viện TOEIC, kiểm tra từ và Tiến bộ. Các phần học khác và job ETL tiếp tục chạy mock. B4 sẽ thử nhập một bộ đề qua ETL staging.
+FE Next.js đã nối ASP.NET Core cho phiên và phân quyền, luyện TOEIC và IELTS Reading/Listening, học từ TOEIC/IELTS, Tiến bộ, Lumi và bảng xếp hạng. Full Test TOEIC, bài theo kỹ năng và mini test TOEIC/IELTS dùng đề mẫu lưu trong PostgreSQL qua API thật. Admin đã nhập, duyệt và xuất bản đề từ fixture hoặc nguồn được phép qua Python worker. Chi tiết theo [yêu cầu sản phẩm](./PROJECT_IDEA.md) và [điều kiện hoàn thành phiên bản đầu](./IMPLEMENTATION_PLAN.md#11-điều-kiện-hoàn-thành-dự-án-giai-đoạn-đầu).
 
 | Mốc | Kết quả bàn giao | Điều kiện bắt đầu mốc tiếp theo |
 | --- | --- | --- |
@@ -16,27 +18,33 @@ FE Next.js dùng ASP.NET Core cho tài khoản, phiên và phân quyền từ B1
 | B2 · Làm bài Part 5 | **Đạt local**. Thư viện, bắt đầu, tiếp tục, target khóa, đồng hồ, autosave, nộp và chấm điểm | Đã kiểm thử khôi phục khi API gián đoạn, lưu đồng thời và nộp lại |
 | B3 · Từ vựng và Tiến bộ | **Đạt local**. Lưu từ từ câu sai, thư viện TOEIC, flashcard, kiểm tra từ, trạng thái ghi nhớ và lịch sử XP | Đã xác nhận kết quả bài thi và bài kiểm tra từ cùng xuất hiện trong Tiến bộ sau khi tải lại |
 | B4 · ETL và ngân hàng đề | Worker và job Admin, staging, chuẩn hóa, duyệt và xuất bản đề | Một job nhập bộ mẫu được tái chạy an toàn và đề đã duyệt xuất hiện trong catalog |
-| B5 · Mở rộng | Các Part còn lại, IELTS, audio, hồ sơ nâng cao, Lumi, xếp hạng và xác thực Google nếu đưa vào phạm vi | Kiểm thử riêng theo nghiệp vụ và hợp đồng mở rộng |
+| B4.1 · Nhập fixture đến staging | **Đạt local**. Admin tạo job, Python chuẩn hóa, API lưu bản nháp | Đã thử fixture lỗi, nhập lại và nhận lại job hết hạn |
+| B4.2 · Duyệt và xuất bản | **Đạt local**. Admin duyệt, từ chối có lý do và xuất bản phiên bản đề | Thư viện hiện phiên bản mới, bài đang làm và kết quả chấm giữ phiên bản cũ |
+| B4.3 · Nguồn đề mở | **Đạt local**. Worker tải bản Wikibooks đã duyệt, lưu phản hồi vào S3 và đưa 7 câu vào staging | Admin duyệt và xuất bản. Học viên thấy đề và làm được. Nhập lại cùng nội dung giữ nguyên phiên bản. |
+| B5 · Mở rộng | **Đạt local cho TOEIC Part 1–7, IELTS Reading và IELTS Listening.** Reading và Listening có bài 40 câu và bài luyện từng phần. | Kiểm thử riêng từng nghiệp vụ và hợp đồng mở rộng |
 
-Mốc tích hợp đầu được nghiệm thu ở B3. ETL, thang điểm TOEIC và IELTS đầy đủ, Google OAuth và phát hành được lập backlog riêng. Trang chủ `/` vẫn là trang công khai duy nhất trong MVP hiện tại. Các route Next.js đang dùng được giữ nguyên xuyên suốt quá trình tích hợp.
+Mốc tích hợp đầu đã được nghiệm thu ở B3. B6–B13 tiếp tục theo các nhóm còn thiếu của phiên bản đầu. Trang chủ `/` là trang nội dung công khai duy nhất trong MVP hiện tại. Giữ các route Next.js đã có và thay nguồn dữ liệu tại từng màn hình khi tích hợp. Google OAuth là hạng mục tùy chọn. IELTS Writing và Speaking thuộc giai đoạn sau.
 
 ## 2. Kiến trúc và môi trường local
 
-- Dùng ASP.NET Core Web API, EF Core với PostgreSQL, theo lựa chọn của kế hoạch tổng thể. Pin phiên bản .NET và dependency khi khởi tạo solution. Tách .NET Worker Service khi triển khai B4 và dùng bảng job PostgreSQL cho đợt ETL đầu. Raw snapshot và media phát sinh được lưu trong object storage tương thích S3.
+- Giữ ASP.NET Core Web API, EF Core và PostgreSQL cho nghiệp vụ. Từ B4, chạy ETL bằng Python worker với image và tiến trình riêng. Worker nhận job và gửi bản nháp qua API nội bộ. ASP.NET Core sở hữu bảng job, schema staging, quyền duyệt và phiên bản xuất bản. Khi nhập nguồn thật, lưu bản gốc và media vào object storage tương thích S3.
 - Tổ chức nghiệp vụ theo `Auth`, `Practice`, `Vocabulary`, `Progress` và `Etl`. API xử lý HTTP và ánh xạ DTO. Nghiệp vụ chịu trách nhiệm kiểm quyền, chấm, trạng thái và thưởng. Hạ tầng chịu trách nhiệm truy cập PostgreSQL, phiên và lưu tệp.
-- Đề xuất bắt đầu với cấu trúc sau, theo thư mục `backend/` trong kế hoạch repository. Các module và lớp được thêm khi có use case chạy được.
+- Cấu trúc đích dưới đây dùng `Infrastructure` ở cấp API cho hạ tầng dùng xuyên module. Cấu hình riêng nằm trong module. B4.1 thêm module ETL theo cấu trúc mới. Việc chuyển thư mục và namespace của các module B0–B3 thực hiện dần để giữ ổn định migrations và các lệnh Docker.
 
 ```text
 DailyEnglish/
-├── apps/web/                        # Next.js đang chạy trên localhost:3000
+├── apps/web/                       # Giao diện học viên và Admin ETL
 ├── backend/
 │   ├── DailyEnglish.Api/
-│   ├── DailyEnglish.Application/
-│   ├── DailyEnglish.Domain/
-│   ├── DailyEnglish.Infrastructure/
-│   ├── DailyEnglish.Tests/
-│   └── DailyEnglish.Etl.Worker/     # Từ mốc B4
-└── infrastructure/                 # Cấu hình PostgreSQL local và storage khi cần
+│   │   ├── Modules/                # Auth, Catalog, Practice, Vocabulary, Progress, Etl
+│   │   ├── Infrastructure/
+│   │   │   └── Persistence/       # DbContext và migrations dùng chung
+│   │   └── Program.cs
+│   └── tests/
+├── etl/                            # Python worker, fixture và Dockerfile riêng
+├── contracts/etl/                  # Schema bản nháp có phiên bản
+├── infrastructure/                 # Script local và kiểm thử tích hợp
+└── compose.yaml
 ```
 
 ### Đường kết nối FE ↔ BE đề xuất
@@ -48,7 +56,7 @@ Server Next.js → ASP.NET Core /api/auth/session và các API server cần gọ
 
 - Chạy Next.js tại `http://localhost:3000` và API tại `http://localhost:5000`. PostgreSQL chạy trên cụm riêng tại `127.0.0.1:55432`, với cấu hình qua `ConnectionStrings__DailyEnglish`. Next.js dùng `DAILYENGLISH_AUTH_MODE=backend`, `BACKEND_API_ORIGIN=http://localhost:5000` và `AUTH_FRONTEND_ORIGIN=http://localhost:3000`. Origin này phải khớp `Auth__FrontendOrigin` của ASP.NET Core, mặc định là `http://localhost:3000` trong Development. Đường `/api/backend/*` dùng cho lớp chuyển tiếp cùng origin. Giữ `/api/auth/*` của Next.js dành cho Auth.js.
 - Khi tích hợp, cấu hình client Orval chạy qua đường `/api/backend` ở trình duyệt. Server Next.js gọi backend với phiên hiện tại qua helper server, kể cả khi kiểm tra trang riêng tư. Lớp chuyển tiếp chỉ hỗ trợ các route và phương thức đã định nghĩa, giữ HTTP status, body lỗi và `Set-Cookie` cần thiết. Kiểm thử cả cookie đăng nhập lẫn cookie bị thu hồi khi đăng xuất.
-- Môi trường local có thể chạy toàn bộ stack bằng `docker compose up --build --watch` từ thư mục gốc. API áp migration, seed dữ liệu B0–B1 và kiểm tra sẵn sàng trước khi Next.js khởi động. Database Docker lưu trên volume riêng. [README backend](./backend/README.md#chạy-bằng-docker-compose) có lệnh Docker, lệnh Windows và các URL health. Lỗi log kèm `traceId`, request và mã trạng thái, tránh ghi cookie, mật khẩu hoặc nội dung đáp án cá nhân.
+- Môi trường local có thể chạy toàn bộ stack bằng `docker compose up --build --watch` từ thư mục gốc. API áp migration, nạp dữ liệu mẫu Development và kiểm tra sẵn sàng trước khi Next.js khởi động. Database Docker lưu trên volume riêng. [README backend](./backend/README.md#chạy-bằng-docker-compose) có lệnh Docker, lệnh Windows và các URL health. Log lỗi dùng `traceId` và mã trạng thái, loại bỏ cookie, mật khẩu và nội dung đáp án cá nhân.
 - FE có chế độ mock rõ ràng cho demo local và chế độ API cho tích hợp. Bật chế độ API phải đi qua lớp chọn nguồn dữ liệu thực sự. Khi dịch vụ gặp lỗi, hiển thị trạng thái lỗi hoặc đang xác minh và giữ bản nháp theo quy tắc. Các luồng thật lấy dữ liệu từ backend. Bản lưu mock `localStorage` tiếp tục phục vụ chế độ mock.
 
 ## 3. B0 và B1 · Nền tảng, tài khoản và phân quyền
@@ -88,7 +96,7 @@ Server Next.js → ASP.NET Core /api/auth/session và các API server cần gọ
 | API tích hợp | Đã kiểm tra email trùng, nguồn yêu cầu, tùy chọn duy trì đăng nhập và quyền Admin. API trả `401` với phiên hết hạn, phiên đã thu hồi hoặc cookie mock cũ. |
 | Build local | ASP.NET Core Release build, lint, TypeScript, 7 bài kiểm thử FE và Next.js production build đều đạt. |
 
-Quyền truy cập ETL đã dùng backend. Dữ liệu làm bài, từ vựng, tiến bộ và job ETL tiếp tục dùng mock để kiểm thử UI. Google OAuth nằm trong phạm vi B5.
+Khi bàn giao B1, các luồng luyện đề, từ vựng, Tiến bộ và job ETL vẫn chạy mock. B2–B5 đã nối API cho các luồng liệt kê ở mục 1. Phần quản lý mật khẩu và hồ sơ tiếp tục ở B10.
 
 ## 4. B2 · Catalog, bài làm, autosave và nộp bài Part 5
 
@@ -148,9 +156,42 @@ OpenAPI B2 biểu diễn câu bỏ trống bằng `Mistake.selectedAnswer = null
 
 ## 6. B4 và B5 · ETL, IELTS và game hóa
 
-- B4 bổ sung các API cho Admin tạo job, xem danh sách, đọc kết quả và log. Khởi chạy thủ công từ `/admin/etl` hoặc CLI. Tách từ bản mẫu sang connector Study4 và DOL khi pipeline đã hoạt động bằng fixture. Giới hạn đầu vào theo nguồn được cấu hình và quyền sử dụng tài liệu của dự án. Giữ URL nguồn, thời gian nhập và raw snapshot để truy lại kết quả.
-- Worker nhận job theo cơ chế claim ở PostgreSQL, ghi trạng thái chờ, đang chạy, hoàn thành hoặc lỗi, có kết quả và log tóm tắt. Khi retry, bộ dữ liệu giống nhau được nhận diện bằng định danh nguồn hoặc dấu vân tay nội dung. Câu hỏi và media đưa vào staging, qua quy tắc kiểm tra và Admin duyệt rồi mới xuất bản phiên bản riêng. Phiên bản cũ tiếp tục phục vụ bài làm đã tạo. Bàn giao kịch bản thành công, lỗi dữ liệu đầu vào và chạy lại không sinh đề trùng.
-- B5 mở rộng schema cho Listening audio, transcript, Passage và các kiểu trả lời IELTS. Chốt quy đổi điểm thi và cách tính trước khi hiển thị điểm hoặc band. Giữ bảng TOEIC và IELTS riêng. Hồ sơ, mục tiêu, Lumi và bảng xếp hạng đọc dữ liệu thật từ tiến bộ và reward ledger. Nếu thêm Google, liên kết tài khoản Google với định danh và quyền backend theo hợp đồng xác thực thống nhất.
+- **B4.1.** Admin tạo job fixture và xem trạng thái hoặc lỗi. Python worker chuẩn hóa fixture rồi gửi bản nháp theo schema v1. API kiểm tra khóa nhận job và schema, lưu staging theo mã băm, giữ trạng thái job trong PostgreSQL. Job mất worker được nhận lại sau khi lease hết hạn, tối đa ba lần. Kiểm thử bằng `node infrastructure/test-etl-local.mjs` khi Docker đang chạy.
+- **B4.2.** Admin duyệt, từ chối và xuất bản phiên bản đề. Kiểm thử cả đề vừa xuất bản và bài làm đang dùng phiên bản cũ.
+- **B4.3.** Kết nối một nguồn được phép thu thập. Lưu bản gốc và media, giới hạn nguồn và tốc độ, rồi mở rộng theo kết quả kiểm thử.
+
+**Kết quả B4.1 ngày 09/12/2026.** Migration `EtlStaging` đã áp trên Docker. Admin mở được bản nháp hai câu từ Office Sentences. Fixture lỗi hiện trạng thái thất bại. Các lần nhập lại dùng chung một bản nháp trong PostgreSQL. Kiểm thử `--docker-lease` xác nhận job hết hạn được nhận lại, mã xử lý cũ bị từ chối và gửi lại kết quả không tạo bản nháp mới. Danh mục đề học viên giữ nguyên sau khi nhập staging.
+
+**Kết quả B4.2 ngày 09/12/2026.** Migration `EtlReviewAndPublication` lưu quyết định theo job và liên kết mã băm bản nháp với phiên bản đã xuất bản. Duyệt chưa làm đề xuất hiện trong thư viện. Từ chối yêu cầu lý do. Hai job xuất bản cùng nội dung nhận cùng một phiên bản. Trên Docker với database trống, thư viện chuyển từ Office Sentences 2 câu sang 3 câu. Bài đã bắt đầu giữ nguyên ID câu hỏi và được chấm 1/2. Bài tạo sau dùng 3 câu. Trên trình duyệt local, Admin duyệt và xuất bản bản sửa rồi mở được thẻ đề 3 câu trong thư viện. Kiểm thử hồi quy B2–B3 và production build frontend đều đạt.
+
+**Kết quả B4.3 ngày 09/12/2026.** Nguồn là [English for B2 Students, Unit 1, bản 4682103](https://en.wikibooks.org/wiki/Special:PermanentLink/4682103), theo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Worker chuyển năm ví dụ và hai chỗ trống của bài gốc thành bảy câu trắc nghiệm giới từ ở dạng luyện Part 5. Admin xem bản nháp, nguồn và vị trí bản gốc. Người học thấy nguồn, giấy phép và mô tả phần chuyển thể. Adapter chỉ lấy văn bản của phần giới từ. Tệp nghe của bài học nằm ngoài bộ câu này.
+
+Worker gọi MediaWiki API theo URL và phiên bản cố định, cách tối thiểu 10 giây giữa các yêu cầu của một worker, không theo redirect và giới hạn phản hồi ở 32 KiB. S3 lưu nguyên byte theo SHA-256, PostgreSQL lưu mã băm và khóa S3 trong staging. Mã băm nội dung chuẩn hóa dành riêng cho chống trùng khi xuất bản. [Chính sách truy cập Wikimedia API](https://www.mediawiki.org/wiki/Wikimedia_APIs/Access_policy)
+
+Kiểm thử Docker đã đọc lại bản gốc qua S3 và đối chiếu SHA-256. Học viên thấy đề sau khi Admin xuất bản, mở bài và được chấm 7/7. Nhập và xuất bản lại cùng nội dung trả về phiên bản 1. Trên trình duyệt local, đã thao tác nhập, duyệt, xuất bản và mở thẻ đề bảy câu có ghi nguồn. Production build frontend và các test hồi quy B2–B3 đều đạt. Quy trình chạy lại nằm trong [README backend](./backend/README.md#kiểm-thử-b43).
+
+- B4 đã bàn giao quy trình ETL Part 5 từ job đến xuất bản. B7 mở rộng hợp đồng nhập đề, media và hai connector Study4/DOL, dựa trên quy trình đã kiểm thử.
+- Phạm vi IELTS của B5 gồm Listening, Academic Reading và General Training Reading theo [kế hoạch tổng thể](./IMPLEMENTATION_PLAN.md). B5 cũng đã bàn giao luồng TOEIC theo từng Part. B6 tiếp tục các chế độ luyện và thang điểm còn thiếu.
+
+**Kết quả TOEIC Part 6–7 ngày 09/12/2026.** Migration `ReadingPassages` gắn đoạn đọc với phiên bản đề và giới hạn câu hỏi tham chiếu đoạn đọc cùng phiên bản. Docker seed hai đề tự soạn. Part 6 có bốn câu điền từ hoặc câu vào văn bản. Part 7 có năm câu thuộc một đoạn đơn và một nhóm ba tài liệu. Hai Part dùng chung API và cơ chế đặt target, đồng hồ, autosave, tiếp tục làm, chấm điểm, xem câu sai và ghi XP của Part 5. Kết quả hiển thị theo số câu đúng và target.
+
+Đã kiểm tra trên trình duyệt cả hai luồng từ chọn đề đến kết quả, bao gồm chuyển sang nhóm ba tài liệu và mở lại tài liệu ở trang câu sai. Test Docker xác nhận lưu đáp án sau khi tải lại, phân quyền bài làm, nộp lại cùng khóa và điểm 3/4 ở Part 6, 4/5 ở Part 7. Production build frontend và test hồi quy Part 5, Từ vựng và Tiến bộ đều đạt. [Chạy lại kiểm thử](./backend/README.md#kiểm-thử-b5--toeic-part-67)
+
+**Kết quả TOEIC Listening Part 1–4 ngày 09/12/2026.** Migration `ListeningMedia` gắn clip và transcript với phiên bản đề. API phục vụ ảnh và MP3 cho chủ bài làm, hỗ trợ HTTP Range để phát và tua. Transcript mở sau khi bài được nộp. Part 1 có ảnh và bốn lựa chọn chỉ nghe, Part 2 có ba lựa chọn chỉ nghe, Part 3–4 mỗi đề có một clip chung cho ba câu. Bốn đề mẫu là nội dung tự soạn và dùng giọng tổng hợp. Kết quả là số câu đúng, target và XP.
+
+Trên trình duyệt local, đã chọn đề, phát audio, trả lời, nộp và mở transcript ở cả bốn Part. Kiểm thử tự động trên PostgreSQL sạch xác nhận migration, seed chạy lần hai không tạo đề trùng, kiểm tra quyền media và chấm lần lượt 1/1, 1/1, 2/3 và 2/3. Các test hồi quy TOEIC Part 5–7, Từ vựng và Tiến bộ đều đạt. [Chạy lại kiểm thử](./backend/README.md#kiểm-thử-b5--toeic-listening-part-14)
+
+**Kết quả IELTS Reading ngày 09/12/2026.** Migration `IeltsReading` thêm phân loại Academic/General Training, cấu hình câu điền từ và band đã chấm. Mỗi loại có một bài tự soạn 40 câu trong 60 phút và ba lựa chọn luyện theo đoạn với văn bản mẫu ngắn. API chấm bốn dạng gồm Matching Headings, True/False/Not Given, Multiple Choice một đáp án và Sentence Completion. Ô điền từ kiểm tra giới hạn từ, bỏ khoảng trắng thừa và bỏ qua khác biệt hoa thường khi chấm.
+
+Band Reading được ước tính từ số câu đúng trên toàn bài 40 câu, theo bảng riêng cho từng loại. Bài luyện theo đoạn có điểm theo số câu đúng. Nếu điểm rơi dưới vùng bảng tham chiếu đã công bố, giao diện hiển thị dưới ngưỡng thấp nhất tương ứng. [IELTS về cách quy đổi điểm](https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail) · [Bảng tham chiếu IDP](https://ielts.idp.com/turkey/results/scores/reading/en-gb)
+
+Kiểm thử tự động xác nhận 30/40 ra band 7.0 Academic và 6.0 General Training. Trên trình duyệt đã chuyển đoạn đọc, thử giới hạn số từ, tải lại đáp án, nộp bài toàn phần ở cả hai loại và nộp bài luyện Section. [Chạy lại kiểm thử](./backend/README.md#kiểm-thử-b5--ielts-reading)
+
+**Kết quả IELTS Listening ngày 09/12/2026.** Migration `IeltsListening` phân loại kỹ năng, lưu band Listening và mở rộng các dạng câu hỏi. Đề mẫu dùng chung cho Academic và General Training, có bốn đoạn MP3 tự soạn bằng giọng tổng hợp, mỗi đoạn mười câu. Người học có thể luyện riêng từng Part hoặc làm toàn bài với đồng hồ 30 phút. Audio mẫu được rút gọn và trình phát hỗ trợ phát lại. [Định dạng IELTS Listening](https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening) · [Kỹ năng dùng chung giữa hai loại IELTS](https://ielts.org/take-a-test/test-types/ielts-general-training-test)
+
+API chấm Form Completion, Multiple Choice một đáp án, Matching và Note Completion. Audio hỗ trợ HTTP Range theo quyền sở hữu bài làm. Transcript mở sau khi nộp. Toàn bài 40 câu có band ước tính theo bảng IDP. Bài luyện từng Part hiển thị số câu đúng. [Bảng tham chiếu IDP](https://ielts.idp.com/thailand/results/scores/listening)
+
+Trên trình duyệt đã phát cả bốn đoạn, thử bốn dạng câu hỏi, tải lại để kiểm tra đáp án, nộp và xem transcript ở kết quả 13/40, band 4.5. Kiểm thử Docker trên PostgreSQL sạch xác nhận seed lần hai không tạo đề trùng, 30/40 ra band 7.0, và phát đúng clip ở bài luyện Part 4. Production build và kiểm thử hồi quy TOEIC Part 1–7, IELTS Reading, Từ vựng và Tiến bộ đều đạt. [Chạy lại kiểm thử](./backend/README.md#kiểm-thử-b5--ielts-listening)
 
 ## 7. Đồng bộ hợp đồng và nghiệm thu FE–BE local
 
@@ -171,4 +212,124 @@ OpenAPI B2 biểu diễn câu bỏ trống bằng `Mistake.selectedAnswer = null
 | Lưu từ và làm bài kiểm tra hai lần bằng cùng lượt gửi | Một mục từ đã lưu, một lần ghi nhận lượt trả lời và XP không tăng lặp |
 | ETL lỗi hoặc retry | Job có trạng thái và log phù hợp. Chỉ đề được duyệt và xuất bản mới hiện với học viên |
 
-Mỗi lần bàn giao ghi riêng kết quả **production build local**, **luồng Part 5 với mock** và **luồng Part 5 với API thật** trong [plan FE](./FE_SEARCH_READY_PLAN.md#011-ba-mức-bàn-giao-bắt-buộc). Bản tích hợp Part 5 được tính hoàn thành khi các kịch bản áp dụng đến B3 có bằng chứng trên API, UI và PostgreSQL. Triển khai production được đánh giá theo kế hoạch phát hành riêng.
+Mỗi lần bàn giao ghi phiên bản migration, lệnh chạy kiểm thử và kết quả **production build local**, **kiểm thử API thật**, **kiểm thử UI tại URL áp dụng**. Ghi riêng các luồng còn chạy mock. Part 5 là luồng hồi quy xuyên suốt. Trạng thái local, staging và production được ghi riêng. [Plan FE](./FE_SEARCH_READY_PLAN.md#011-ba-mức-bàn-giao-bắt-buộc)
+
+## 8. Bản thử nghiệm cho giai đoạn sau · IELTS Writing
+
+Writing và Speaking thuộc giai đoạn sau của sản phẩm. Bản thử nghiệm Writing Task 1–2 cho Academic và General Training đã có giao diện, API, migration và bốn đề mẫu. Luồng chọn đề, lưu bản nháp, nộp và xem kết quả đã được thử trên Docker local. Bản thử nghiệm mặc định ẩn khỏi giao diện học viên. [Phạm vi sản phẩm](./PROJECT_IDEA.md#17-hướng-phát-triển-sau-phiên-bản-đầu)
+
+Band của bản thử nghiệm là ước tính từng task dựa trên số từ, đoạn văn và tín hiệu bám đề. Việc chấm chất lượng lập luận, diễn đạt và ngữ pháp cần hệ thống chấm riêng ở giai đoạn sau. [Hướng dẫn mở bản thử nghiệm](./backend/README.md#bản-thử-nghiệm-giai-đoạn-sau--ielts-writing)
+
+## 9. Lộ trình hoàn thiện phiên bản đầu
+
+Triển khai trên Docker local bằng seed và fixture trước. Checkbox đánh dấu các phần đã bàn giao. Có thể chuẩn bị hợp đồng ETL và kiểm tra nguồn trong khi làm B6. Phần tài khoản của B10 cũng có thể làm độc lập. ETL thật, nội dung thật và bản phát hành được xác nhận ở các mốc tương ứng.
+
+| Mốc | Phần cần bàn giao | Phụ thuộc |
+| --- | --- | --- |
+| [B6](#b6--hoàn-thiện-luyện-đề) | TOEIC theo kỹ năng, mini/full test, quy đổi điểm, mini test IELTS, luyện câu sai và lọc đề | Luồng từng Part và IELTS đã có ở B5 |
+| [B7](#b7--ngân-hàng-đề-và-etl-study4dol) | Ngân hàng nhiều định dạng và ETL Study4/DOL, kèm media, staging và xuất bản | Hợp đồng đề và nhóm câu của B6. Cần mẫu dữ liệu mà dự án được phép dùng từ từng nguồn |
+| [B8](#b8--từ-vựng-toeic-và-ielts) | Thư viện, nguồn từ, kiểm tra và ôn tập TOEIC/IELTS | B3 và định danh câu hỏi, passage, transcript đã chốt ở B6–B7 |
+| [B9](#b9--xp-và-chống-cày-điểm) | Ledger, chính sách thưởng, chống cày điểm và dữ liệu thành tích | Kết quả chuẩn hóa của B6 và sự kiện học từ của B8 |
+| [B10](#b10--tài-khoản-hồ-sơ-và-trang-chủ) | Quản lý mật khẩu, chỉnh hồ sơ, mục tiêu và trang chủ cá nhân | B1 cho tài khoản. B9 cho số liệu XP, B11–B12 cho các thẻ Lumi và xếp hạng |
+| [B11](#b11--lumi-và-vật-phẩm) | Một thú cưng, năm giai đoạn và khoảng 10 vật phẩm | Ledger và thành tích của B9 |
+| [B12](#b12--bảng-xếp-hạng) | Các bảng theo tuần và XP suốt đời | Điểm có thể so sánh ở B6, quy tắc thành tích và XP ở B9 |
+| [B13](#b13--nghiệm-thu-và-phát-hành) | Kiểm thử toàn hệ thống, tự động kiểm tra trên GitHub, sao lưu và vận hành | B6–B12 cho nghiệm thu toàn bộ. Xác nhận staging và production khi triển khai |
+
+### B6 · Hoàn thiện luyện đề
+
+- [x] **B6.1 — Đề và chế độ luyện.** API phục vụ TOEIC Listening 100 câu, Reading 100 câu, Full Test 200 câu, mini test 10/25/50 câu, IELTS mini test và luyện theo dạng câu. Migration `PracticeSelections` lưu kiểu luyện, tập câu có thứ tự và giữ phiên bản đề khi bắt đầu. Mini test giữ nguyên nhóm câu dùng chung passage hoặc audio. Catalog trả số câu có thể chọn nếu phạm vi hiện tại thiếu nhóm phù hợp. [Kiểm thử B6.1](./backend/README.md#kiểm-thử-b61--chế-độ-luyện-và-đề-mẫu)
+- [x] **B6.2 — Chấm và target.** Đề TOEIC 200 câu đặt mục tiêu theo tổng điểm 10–990. Bài TOEIC 100 câu đặt theo điểm kỹ năng 5–495. IELTS 40 câu đặt band theo từng kỹ năng và loại Reading. Part, Section, Passage và mini test dùng số câu đúng. Migration `PracticeScaledScores` lưu target và phiên bản bảng đã chốt, số câu đúng theo kỹ năng, kết quả quy đổi và trạng thái đạt mục tiêu. Bài cũ tiếp tục dùng target và kết quả đã lưu. [Kiểm thử B6.2](./backend/README.md#kiểm-thử-b62--target-và-quy-đổi-điểm)
+- [x] **B6.3 — Thư viện và luyện lại câu sai.** API catalog tìm theo tên trong phạm vi luyện đang chọn, lọc bộ đề, trạng thái và đề đã lưu, sắp xếp theo thời điểm xuất bản, tên hoặc thời điểm lưu. Migration `PracticeCatalogAndMistakeRetries` lưu bookmark theo tài khoản và liên kết lượt luyện lại với bài gốc. Sau khi nộp, người học xem đáp án và giải thích cho mọi câu hoặc chỉ xem câu sai và bỏ trống. Lượt luyện lại có target và thời gian riêng, dùng đúng phiên bản, đoạn đọc và audio của bài gốc, và có kết quả riêng trên Tiến bộ. Lượt luyện lại ghi 0 XP ở mốc này. Quy tắc thưởng sửa sai nằm ở B9. [Kiểm thử B6.3](./backend/README.md#kiểm-thử-b63--thư-viện-và-luyện-lại-câu-sai)
+
+**Kết quả B6.1 tại Docker local.** Trình duyệt đã tạo và mở lại Full Test 200 câu, chuyển từ Part Listening sang Part Reading, mở TOEIC Listening 100 câu và mini test 50 câu, cùng mini test IELTS Reading/Listening và bài lọc Matching Headings. Kiểm thử PostgreSQL sạch xác nhận đủ cả hai bài TOEIC 100 câu và các cỡ 10/25/50, media theo đúng phạm vi, lưu đáp án và tiếp tục cùng tập câu. Chạy lại seed giữ một đề mẫu 200 câu.
+
+**Kết quả B6.2 tại Docker local.** Trình duyệt đã đặt target tổng điểm cho TOEIC Full Test, tải lại bài, nộp và xác nhận điểm từng kỹ năng, tổng điểm và trạng thái đạt mục tiêu. IELTS Academic Reading đã đi trọn luồng từ đặt Band 6.5 đến kết quả dưới ngưỡng quy đổi. Kiểm thử API trên PostgreSQL sạch kiểm tra cả hai bài TOEIC 100 câu, ba bảng IELTS, mốc thấp/cao, target sai bước, khóa target, nộp lặp và đọc lại kết quả. Kiểm thử hồi quy B6.1, Part 5, IELTS Reading/Listening, Từ vựng và production build frontend đều đạt.
+
+**Kết quả B6.3 tại Docker local.** Trên trình duyệt đã tìm và lọc đề Part 5, lưu và tải lại, nộp bài, mở đáp án của cả năm câu, rồi bắt đầu và mở tiếp lượt luyện riêng bốn câu bỏ trống. Nộp lượt luyện lại ghi kết quả riêng và bài gốc vẫn hiển thị 1/5. Kiểm thử API trên database hiện có và database sạch kiểm tra lọc bộ đề ETL, quyền sở hữu, hai yêu cầu tạo lại đồng thời, đáp án khóa trước khi nộp, passage/audio và lịch sử. Production build và các kiểm thử hồi quy B6.1, B6.2, Part 5, IELTS Listening và Từ vựng/Tiến bộ đều đạt.
+
+**Nghiệm thu.** Trên Docker chọn và nộp được TOEIC 100/100/200 câu và mini test 10/25/50 câu, IELTS mini test và đề theo dạng câu. Kiểm tra đáp án thuộc đúng tập câu đã khóa, kết quả theo bảng tham chiếu ở các điểm biên, bài cũ đọc được sau migration, tiếp tục sau reload, và luyện lại câu sai giữ nguyên điểm bài nguồn. Thử desktop và điện thoại, gồm chuyển giữa Listening và Reading trong Full Test.
+
+### B7 · Ngân hàng đề và ETL Study4/DOL
+
+- [x] **B7.1 — Mở rộng hợp đồng staging.** Thêm [schema v2](./contracts/etl/draft.v2.schema.json) cho đề đơn và collection TOEIC/IELTS Reading và Listening, gồm Part/Section/Passage, dạng câu, đáp án, giải thích và tham chiếu media. Python worker lưu ZIP gốc, MP3 và PNG theo SHA-256 trên S3. Migration `EtlStagingV2` giữ job v1, lưu URL, định danh nguồn, thời điểm nhập, checksum, phiên bản parser và khóa liên kết từ từng đề staging đến phiên bản xuất bản. Admin có thể tạo job phân tích lại từ ZIP trên S3. Liên kết phiên bản xuất bản v2 được điền ở B7.3. [Kiểm thử B7.1](./backend/README.md#kiểm-thử-b71--hợp-đồng-staging-v2)
+- [ ] **B7.2 — Hai connector Python.**
+  - [x] Viết bộ chuyển đổi Study4 và DOL Tự Học từ hai định dạng trung gian do dự án định nghĩa sang staging v2. Định danh gói và đề dùng ID ổn định của nguồn, với namespace riêng cho fixture. Admin xem lỗi và có thể tạo lần thử lại. [Kiểm thử B7.2](./backend/README.md#kiểm-thử-b72--connector-study4-và-dol-tự-học)
+  - [ ] Xác minh định dạng và phạm vi dữ liệu được cấp quyền từ từng nguồn bằng mẫu thật. Worker hiện nhận [gói tệp local đã cấp quyền](./etl/imports/README.md), lưu URL nguồn làm metadata và giữ bản gốc trên S3. Kết nối trực tiếp với từng website chưa được xác minh.
+- [x] **B7.3 — Duyệt và xuất bản.** Admin xem trước passage, ảnh, audio và transcript, xem lỗi nhập theo vị trí câu, duyệt, từ chối có lý do và xuất bản. API định danh từng đề theo nguồn và mã đề, kiểm tra checksum media và xuất bản collection trong một giao dịch. Đề có nội dung trùng dùng lại phiên bản đã có. Đề thay đổi có phiên bản mới. Migration `EtlV2Publication` lưu tiêu đề, checksum nội dung và tham chiếu media theo phiên bản. Bài đang làm tiếp tục dùng phiên bản đã chốt. Liên kết từ staging tới phiên bản và dữ liệu passage/transcript đã sẵn sàng cho B8. [Kiểm thử B7.3](./backend/README.md#kiểm-thử-b73--duyệt-và-xuất-bản-đề)
+
+**Kết quả B7.1 tại Docker local.** Fixture đề đơn TOEIC Part 6 và collection sáu đề phủ TOEIC/IELTS Reading và Listening. Kiểm thử xác nhận ZIP lưu đúng manifest gốc, hai MP3 và một PNG khớp từng byte và SHA-256. Nhập lại và phân tích lại tạo job riêng, dùng cùng snapshot, media và bản nháp. Worker phân tích được khi thư mục fixture không tồn tại. Trên trình duyệt, Admin đã nhập collection, xem transcript và thông tin media, rồi chạy lại từ snapshot và mở liên kết về job gốc. Hồi quy duyệt, từ chối, xuất bản v1 và giữ phiên bản của bài đang làm đạt trên PostgreSQL sạch.
+
+**Kết quả B7.2 tại Docker local.** Bốn fixture tự soạn nhập thành công. Study4 gồm đề đơn TOEIC Part 6 và collection ba đề Reading/Listening có audio và ảnh Part 1. DOL gồm đề đơn IELTS Academic Reading và collection ba đề Academic Reading, General Training Reading và Listening. Kiểm thử xác nhận bản gốc, media, nhập lại, phân tích từ S3, phân quyền và cô lập staging. Trên PostgreSQL sạch, đã kiểm tra thiếu manifest, thiếu media, URL sai nguồn và thử lại thành công sau khi bổ sung gói local tổng hợp. Trang Admin đã nhập đề Study4 và collection DOL, xem transcript và tạo job thử lại khi thiếu tệp. Nghiệm thu dữ liệu thật còn mở.
+
+**Kết quả B7.3 tại Docker local.** Trên trình duyệt, Admin đã mở ảnh và phát audio của fixture Study4, duyệt, xuất bản, mở đề từ thư viện và từ chối bản nháp DOL có lý do. Kiểm thử API trên PostgreSQL sạch xác nhận xuất bản Study4/DOL, duyệt không làm đề hiện sớm trong thư viện, media staging yêu cầu quyền Admin, và hai yêu cầu xuất bản đồng thời dùng chung phiên bản. Sau khi xuất bản bản sửa Listening với audio, ảnh và đáp án khác, lượt đang làm chấm theo đáp án cũ, còn lượt mới dùng đúng câu và media mới. Kiểm thử hồi quy ETL v1, staging v2, TOEIC Listening và B6.1 đạt.
+
+**Nghiệm thu.** Từ cả Study4 và DOL, lấy được dữ liệu thật được phép dùng, chuẩn hóa vào staging, phát được media có trong đề, duyệt/xuất bản và làm được bài từ thư viện. Chạy lại cùng snapshot giữ nguyên phiên bản. Sửa dữ liệu rồi xuất bản tạo phiên bản mới. Bài làm cũ vẫn phát đúng media và nhận cùng kết quả. Nếu một nguồn chưa có mẫu hoặc quyền truy cập phù hợp, ghi riêng phần fixture đã đạt và để mở nghiệm thu nguồn đó.
+
+### B8 · Từ vựng TOEIC và IELTS
+
+- [x] **B8.1 — Từ và ngữ cảnh.**
+  - [x] Tách mục từ chuẩn hóa, lần xuất hiện và trạng thái học cá nhân. Trích từ từ câu hỏi, passage và transcript của phiên bản đã xuất bản. Lưu câu gốc, tần suất trong ngữ cảnh, nghĩa tiếng Việt, định nghĩa tiếng Anh, phiên âm, loại từ, ví dụ và trường URL phát âm khi có dữ liệu. Bộ trích dùng danh mục từ và biến thể được biên soạn trong dự án.
+  - [x] Sau khi nộp bài, học viên có thể xem **Từ vựng trong bài**, lọc theo nguồn và lưu vào thư viện cá nhân TOEIC/IELTS. Mở lại từ thư viện dẫn tới bài và câu liên quan. Migration `VocabularySources` liên kết các từ B3 với mục từ chuẩn hóa, giữ dữ liệu ôn. Khi xuất bản lại cùng nội dung hoặc chạy lại lập chỉ mục, nguồn và lịch ôn đã lưu được giữ. [Kiểm thử B8.1](./backend/README.md#kiểm-thử-b81--từ-vựng-theo-ngữ-cảnh)
+  - [x] Admin tạo và chỉnh bản nháp trong khu ETL, chọn ngữ cảnh đã trích từ đề xuất bản theo đúng kỳ thi rồi xuất bản bộ từ. Migration `VocabularySets` lưu thứ tự và liên kết ngữ cảnh nguồn. Học viên đã đăng nhập mở được bộ TOEIC/IELTS đã xuất bản từ thư viện. [Kiểm thử bộ từ B8.1](./backend/README.md#kiểm-thử-b81--bộ-từ-do-admin-xuất-bản)
+- [x] **B8.2 — Thư viện và luyện từ.** TOEIC và IELTS dùng API thật cho thư viện cá nhân, flashcard và năm dạng kiểm tra gồm chọn nghĩa, chọn từ theo nghĩa, điền từ vào câu, nghe chọn từ và viết lại từ. Bộ lọc nguồn, từ trong câu sai của đề thi, từ từng kiểm tra sai, đến hạn và trạng thái ghi nhớ áp dụng cho cả danh sách và nhóm từ mang vào phiên luyện. Lật flashcard chỉ đổi mặt. Audio mẫu được cung cấp qua API có kiểm tra quyền truy cập. [Kiểm thử B8.2](./backend/README.md#kiểm-thử-b82--thư-viện-và-luyện-từ)
+
+**Kết quả trích từ B8.1 tại Docker local.** Cơ sở dữ liệu đang dùng đã lập chỉ mục 152 ngữ cảnh từ đề có sẵn và liên kết 12 từ B3 đã lưu với mục từ chuẩn hóa. Kiểm thử trên PostgreSQL sạch xác nhận từ từ câu hỏi TOEIC, đoạn đọc IELTS và transcript TOEIC/IELTS, gồm hai biến thể của `seed` trong cùng câu. Hai tài khoản có thư viện riêng. Sau khi nhập lại collection và xuất bản bản sửa, nguồn cũ, mục từ đã lưu và lịch ôn giữ nguyên. Trình duyệt đã lưu `seed` rồi dùng thư viện IELTS để mở đúng câu nguồn.
+
+**Kết quả bộ từ B8.1 tại Docker local.** Kiểm thử trên PostgreSQL sạch xác nhận Admin tìm từ đã trích, lưu và chỉnh bản nháp, xuất bản TOEIC và IELTS, cùng khả năng mở trực tiếp bằng tài khoản học viên sau xuất bản. Bản nháp chỉ Admin đọc được. Hai yêu cầu xuất bản đồng thời trả về cùng bộ. Bộ đã xuất bản vẫn hiển thị câu và phiên bản nguồn đã chọn sau khi đề gốc có bản sửa. Trên trình duyệt đã tạo và xuất bản bộ TOEIC bằng tài khoản Admin rồi mở bộ TOEIC và IELTS bằng tài khoản học viên. Hồi quy thư viện cá nhân và chấm từ B3 đạt.
+
+**Kết quả B8.2 tại Docker local.** Kiểm thử API cả năm dạng ở hai kỳ thi, quyền đọc thư viện và audio, nộp lại cùng lượt, lọc từ đến hạn, bốn trạng thái ghi nhớ, các mốc ôn 10 phút, 1 ngày, 3 ngày và 7 ngày, cùng kết quả trong Tiến bộ. Trên trình duyệt đã lọc theo transcript, lật thẻ, làm bài viết lại IELTS và bài nghe TOEIC, rồi mở lại kết quả. Migration `VocabularyStudyModes` giữ lịch ôn, trạng thái và XP. Đối chiếu trên cơ sở dữ liệu hiện có xác nhận khôi phục đủ 41 lượt đã chấm gồm 31 đúng và 10 sai cho 12 từ đã lưu.
+
+**Nghiệm thu.** Lưu một từ từ câu TOEIC, passage IELTS và transcript Listening, mở đúng ngữ cảnh sau reload và kiểm tra quyền giữa hai tài khoản. Thử từng kiểu kiểm tra, bốn trạng thái, từ sai, từ đến hạn và nộp lại cùng lượt. Kiểm tra dữ liệu từ B3 vẫn đọc được sau migration. Xác nhận lật flashcard không đổi trạng thái học hoặc XP.
+
+### B9 · XP và chống cày điểm
+
+- [x] Migration `XpLedger` chuyển XP cũ vào `xp_ledger`, có loại sự kiện, khóa nghiệp vụ, phiên bản quy tắc, thời điểm và số XP. Backend chấm và ghi thưởng trong cùng giao dịch. Các lượt chấm của một tài khoản được tuần tự hóa và mỗi sự kiện có khóa duy nhất.
+- [x] Áp dụng chính sách `b9-v1` cho hoàn thành, đạt/vượt target, kỷ lục, sửa câu sai, từ mới, ôn đến hạn, nhớ sau 3 hoặc 7 ngày, hoàn thành phiên học và các mốc thành thạo. Quy tắc chốt tỷ lệ làm tối thiểu, ngưỡng thời gian, giới hạn điểm khi làm lại, kỷ lục theo thang điểm và thưởng theo ngày UTC. [Chính sách và kiểm thử B9](./backend/README.md#kiểm-thử-b9--xp-và-chống-cộng-trùng)
+- [x] Kết quả bài luyện và phiên kiểm tra từ hiển thị các khoản đã ghi. Tiến bộ lấy tổng XP và lịch sử từ sổ XP, đồng thời trả số bài đạt target, kỷ lục và từ thành thạo cho B10–B12.
+
+**Nghiệm thu.** Kiểm thử bảng trường hợp gồm bỏ bài, bỏ trống hoặc làm dưới ngưỡng, đạt/vượt target, target thấp, làm lại có/không cải thiện, trả lời nhanh bất thường, mở flashcard, học từ và ôn đến hạn. Gửi đồng thời từ hai tab hoặc gửi lại khi mất phản hồi chỉ ghi thưởng tương ứng một lần. Tổng XP hiển thị khớp ledger, gồm cả dữ liệu đã ghi ở mốc trước.
+
+**Kết quả B9 tại Docker local.** Kịch bản tích hợp đối chiếu API Tiến bộ với PostgreSQL, nhận 142 XP trong luồng mẫu và xác nhận cải thiện IELTS theo band. Trình duyệt gửi cùng một đáp án từ hai tab. Tiến bộ hiển thị 35 XP gồm 25 XP luyện đề và 10 XP học từ, kể cả sau khi tải lại. Migration trên cơ sở dữ liệu hiện có giữ đủ 110 giao dịch với 4.640 XP cho 55 tài khoản. Đã đối chiếu số dư của từng tài khoản trước và sau migration.
+
+### B10 · Tài khoản, hồ sơ và trang chủ
+
+- [x] **B10.1 — Mật khẩu.** Đã nối API với `/forgot-password`, `/reset-password` và `/app/account/password`. Phản hồi yêu cầu đặt lại giống nhau cho mọi địa chỉ hợp lệ. Liên kết hết hạn sau 30 phút, dùng một lần và PostgreSQL chỉ giữ bản băm của mã đặt lại. Đổi mật khẩu yêu cầu mật khẩu hiện tại. Khi đổi hoặc đặt lại thành công, backend thu hồi mọi phiên của tài khoản. [Kiểm thử với Mailpit](./backend/README.md#kiểm-thử-b101--quên-đặt-lại-và-đổi-mật-khẩu)
+- [x] **B10.2 — Hồ sơ và Tiến bộ.** Đã nối form đổi tên hiển thị và mục tiêu TOEIC/IELTS có hạn với API. Lỗi dữ liệu hiển thị tại từng trường. Chỉ chủ tài khoản có quyền đọc và sửa. Trang Tiến bộ hiển thị số bài đã nộp, số từ, điểm tốt nhất, chuỗi ngày học, lịch sử và XP từ dữ liệu người dùng. [Kiểm thử hồ sơ và Tiến bộ](./backend/README.md#kiểm-thử-b102--hồ-sơ-mục-tiêu-và-tiến-bộ)
+- [x] **B10.3 — Trang chủ.** Giữ nội dung giới thiệu công khai. Phiên đăng nhập có dữ liệu tiến bộ, mục tiêu có hạn, kỷ lục, từ đến hạn và tối đa năm bài đang làm mới nhất từ API. Tài khoản mới có trạng thái trống. Lumi và thứ hạng XP tuần đã nối ở B11–B12. [Kiểm thử trang chủ](./backend/README.md#kiểm-thử-b103--trang-chủ-và-bài-đang-làm)
+
+**Nghiệm thu.** Xác nhận quy trình đổi và đặt lại mật khẩu, token hết hạn hoặc đã dùng, và phiên bị thu hồi. Dùng hai tài khoản có lịch sử khác nhau để kiểm tra Tiến bộ và trang chủ. Mục tiêu và hồ sơ vẫn đúng sau reload và đăng nhập lại. Trang chủ công khai chỉ hiện nội dung chung khi chưa đăng nhập.
+
+**Kết quả B10.1 tại Docker local.** Mailpit nhận email đặt lại cho tài khoản thử nghiệm. Đã kiểm tra phản hồi email chưa đăng ký, gửi lại liên kết, mã hết hạn, hai lần gửi đồng thời, đổi mật khẩu và đăng nhập lại. Phiên cũ của tài khoản thử nghiệm bị thu hồi và phiên của tài khoản khác vẫn hợp lệ. Trên trình duyệt đã gửi yêu cầu từ trang đăng nhập, mở liên kết trong Mailpit và mở form đổi mật khẩu từ Tiến bộ.
+
+**Kết quả B10.2 tại Docker local.** Migration `20261209122337_LearnerGoals` lưu mục tiêu riêng cho từng kỳ thi trong PostgreSQL. API và production build đạt. Kiểm thử với hai tài khoản xác nhận dữ liệu riêng biệt, lưu đồng thời hai mục tiêu, thống kê theo giờ Việt Nam và cách xác định điểm đạt trước hạn. Trên `/app/progress`, tên mới, hai mục tiêu có hạn và kết quả IELTS Reading vẫn hiển thị đúng sau khi tải lại, đăng xuất và đăng nhập lại.
+
+**Kết quả B10.3 tại Docker local.** Production build và kiểm thử API đạt. HTML của khách chỉ có nội dung công khai. Trên Chromium đã kiểm tra tài khoản mới, tài khoản đã học, đăng xuất, tải lại, mở đúng bài Reading và Listening, cùng nút tiếp tục ở chiều rộng 390 px. Đáp án đã lưu được khôi phục. Bài đã nộp, bài hết giờ và bài của tài khoản khác đều không xuất hiện trong danh sách. B10.3 dùng các bảng hiện có.
+
+### B11 · Lumi và vật phẩm
+
+- [x] Backend quản lý một Lumi cho mỗi người học với năm giai đoạn từ Trứng đến Huyền thoại và 10 vật phẩm. Các mốc dựa trên tổng XP, từ thành thạo, bài đạt mục tiêu có thưởng XP và kỷ lục cá nhân. Lưu giai đoạn, quyền sở hữu và một vật phẩm đang trang bị theo tài khoản.
+- [x] Nối màn Lumi, trang chủ và hồ sơ với API thật. Cập nhật khi phát sinh XP hoặc từ đạt mức thành thạo. Giữ giai đoạn và quyền sở hữu đã ghi nếu điểm thành thạo giảm hoặc sự kiện gửi lại. [Quy tắc và kiểm thử Lumi](./backend/README.md#kiểm-thử-b11--lumi-và-vật-phẩm)
+
+**Nghiệm thu.** Dùng tài khoản có dữ liệu ở các ngưỡng để đối chiếu đủ năm giai đoạn, mở/đổi vật phẩm và kiểm tra tài khoản khác không dùng được vật phẩm chưa mở. Tải lại và đăng nhập lại giữ trạng thái đúng.
+
+**Kết quả B11 tại Docker local.** Migration `20261209135459_LearnerLumi` đã áp dụng. Kiểm thử API xác nhận đủ năm giai đoạn, 10 lượt mở khóa riêng biệt, chống lặp khi nộp lại và quyền trang bị giữa hai tài khoản. Trên Chromium đã trang bị, tải lại, đăng xuất và đăng nhập lại, đối chiếu cùng vật phẩm trên trang chủ, Lumi và Tiến bộ. Production build đạt.
+
+### B12 · Bảng xếp hạng
+
+- [x] Xếp hạng theo tuần cho XP, TOEIC, IELTS, bài đạt mục tiêu, từ thành thạo và mức cải thiện. Tuần bắt đầu lúc 00:00 thứ Hai theo giờ Việt Nam. Điểm bằng nhau nhận cùng hạng. TOEIC tách toàn bài, Listening và Reading. IELTS tách Academic Reading, General Training Reading và Listening. Mức cải thiện so điểm tốt nhất của hai tuần liền kề trên cùng thang. Bảng XP có thêm kỳ mọi thời điểm, dùng cùng sổ XP với Tiến bộ và Lumi.
+- [x] Nối bộ lọc, phân trang, vị trí của người đăng nhập và thứ hạng XP tuần trên trang chủ. API yêu cầu đăng nhập và mỗi dòng chỉ trả tên hiển thị, hạng, điểm và dấu nhận biết dòng của người xem. [Quy tắc và kiểm thử bảng xếp hạng](./backend/README.md#kiểm-thử-b12--bảng-xếp-hạng)
+
+**Nghiệm thu.** Dùng dữ liệu qua mốc đổi tuần để kiểm tra kỳ hiện tại, kỳ trước và tổng XP suốt đời. Đối chiếu hòa điểm, tài khoản mới, cá nhân không nằm trong trang đầu và đề chưa có điểm quy đổi.
+
+**Kết quả B12 tại Docker local.** Migration `20261209140748_LeaderboardIndexes` bổ sung chỉ mục cho các truy vấn xếp hạng. Kiểm thử xác nhận thứ tự 1, 1, 3, dữ liệu trước và đúng 00:00 thứ Hai thuộc hai kỳ khác nhau, bài chưa có điểm quy đổi và bài không đủ điều kiện không vào bảng điểm. Trên Chromium đã kiểm tra chuyển kỳ, đổi phạm vi điểm, đến trang của người xem, tải lại và bố cục ở 390 px. Production build đạt.
+
+### B13 · Nghiệm thu và phát hành
+
+- [x] Thêm workflow GitHub Actions cho lint, typecheck, FE/BE build, test và các nhóm kiểm thử tích hợp Docker. Đã chạy local trên database sạch và dữ liệu từ bản B3, đồng thời kiểm tra API, UI trong Chromium, quyền, audio, transcript, ảnh và khôi phục bản nháp sau khi mất mạng.
+- [x] Chạy xuyên suốt từ Admin nhập và xuất bản fixture Study4/DOL đến lúc học viên luyện TOEIC/IELTS, xem điểm, luyện lại câu sai, lưu và ôn từ, nhận XP, trang bị Lumi và xem thứ hạng. Ma trận kết quả bám theo [điều kiện hoàn thành giai đoạn đầu](./IMPLEMENTATION_PLAN.md#11-điều-kiện-hoàn-thành-dự-án-giai-đoạn-đầu).
+- [x] Chuẩn bị cấu hình staging/production, quy trình chạy migration, sao lưu PostgreSQL và S3, khôi phục sang môi trường thử riêng, health check, theo dõi lỗi và hướng dẫn xử lý job hoặc quay về bản trước. Đã kiểm tra bản web production chạy ở chế độ staging trên Docker local, gồm quyền truy cập và `noindex`. [Hướng dẫn vận hành B13](./backend/B13_RELEASE_RUNBOOK.md)
+- [ ] Khi đến đợt phát hành, xác nhận staging trước rồi kiểm tra lại trên production. Ghi kết quả chạy local và kết quả vận hành production ở hai mục riêng.
+
+**Kết quả local ngày 09/12/2026.** Cả sáu nhóm kiểm thử Docker đạt. Bản dữ liệu B3 nâng cấp từ 4 lên 24 migration và giữ kết quả bài làm, từ đã lưu cùng 50 XP. Bài thử phục hồi đối chiếu số bản ghi PostgreSQL, khôi phục đủ 14 object S3, kiểm tra nội dung và MIME của 3 media qua HTTP và nhập lại thành công từ snapshot đã phục hồi.
+
+**Nghiệm thu khi phát hành.** Theo dõi lượt chạy GitHub Actions đầu tiên sau khi đưa workflow lên GitHub. Kiểm tra staging và production với nguồn dữ liệu đã được cấp quyền, cấu hình gửi email, cảnh báo cho từng dịch vụ, health, luồng người học và SEO trên domain chính thức theo [plan FE](./FE_SEARCH_READY_PLAN.md). B7.2 với gói dữ liệu Study4/DOL được cấp quyền vẫn chờ dữ liệu.

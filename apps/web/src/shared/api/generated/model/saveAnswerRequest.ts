@@ -5,11 +5,14 @@
  * Hợp đồng FE-BE tối thiểu cho vertical slice TOEIC Part 5.
  * OpenAPI spec version: 0.4.0
  */
-import type { SaveAnswerRequestAnswer } from './saveAnswerRequestAnswer';
 
 export interface SaveAnswerRequest {
   questionId: string;
-  answer: SaveAnswerRequestAnswer;
+  /**
+     * Mã lựa chọn hoặc câu trả lời cho câu điền từ. Chuỗi rỗng xóa câu điền từ.
+     * @maxLength 120
+     */
+  answer: string;
   clientMutationId: string;
   /** @minimum 0 */
   baseRevision: number;

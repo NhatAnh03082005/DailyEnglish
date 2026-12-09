@@ -1,1 +1,3 @@
 /.local/
+/etl/imports/*
+!/etl/imports/README.md

@@ -1,0 +1,172 @@
+{
+  "format": "study4-package-v1",
+  "kind": "collection",
+  "slug": "toeic-office-samples",
+  "title": "Fixture Study4 · Bản sửa Listening",
+  "tests": [
+    {
+      "id": "updated-delivery-hours",
+      "title": "Updated delivery hours",
+      "exam": "TOEIC",
+      "skill": "R",
+      "minutes": 10,
+      "parts": [
+        {
+          "part": 6,
+          "title": "Part 6",
+          "groups": [
+            {
+              "id": "delivery-notice",
+              "title": "Delivery notice",
+              "documents": [
+                "Starting Monday, the loading dock will open at 8 a.m. Drivers who arrive earlier should wait in the east lot. Please _____ your arrival time with the dispatch office by Friday."
+              ],
+              "items": [
+                {
+                  "type": "MCQ",
+                  "prompt": "Please _____ your arrival time with the dispatch office by Friday.",
+                  "reason": "Sau please cần động từ nguyên mẫu.",
+                  "choices": [
+                    {
+                      "key": "A",
+                      "text": "confirm"
+                    },
+                    {
+                      "key": "B",
+                      "text": "confirmation"
+                    },
+                    {
+                      "key": "C",
+                      "text": "confirmed"
+                    },
+                    {
+                      "key": "D",
+                      "text": "confirming"
+                    }
+                  ],
+                  "answer": "A"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warehouse-pickup",
+      "title": "Warehouse pickup",
+      "exam": "TOEIC",
+      "skill": "R",
+      "minutes": 10,
+      "parts": [
+        {
+          "part": 7,
+          "title": "Part 7",
+          "groups": [
+            {
+              "id": "pickup-notices",
+              "title": "Warehouse email and customer reply",
+              "documents": [
+                "Pickup orders will move to the north entrance on Tuesday. Please bring the order confirmation and an ID.",
+                "I can collect order 561 during my lunch break. Please let me know if the north entrance accepts pickups at noon."
+              ],
+              "items": [
+                {
+                  "type": "MCQ",
+                  "prompt": "Where should the customer pick up the order?",
+                  "reason": "Email đầu tiên chỉ định lối vào phía bắc.",
+                  "choices": [
+                    {
+                      "key": "A",
+                      "text": "The east entrance"
+                    },
+                    {
+                      "key": "B",
+                      "text": "The north entrance"
+                    },
+                    {
+                      "key": "C",
+                      "text": "The dispatch desk"
+                    },
+                    {
+                      "key": "D",
+                      "text": "The loading dock"
+                    }
+                  ],
+                  "answer": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "packing-supplies",
+      "title": "Packing Supplies · Bản sửa",
+      "exam": "TOEIC",
+      "skill": "L",
+      "minutes": 2,
+      "parts": [
+        {
+          "part": 1,
+          "title": "Part 1",
+          "groups": [
+            {
+              "id": "packing-photo",
+              "title": "Packing Supplies",
+              "clip": {
+                "audioId": "packing-audio-revised",
+                "imageId": "packing-image-revised",
+                "script": [
+                  "A. The man is stacking boxes.",
+                  "B. The man is washing a window.",
+                  "C. The man is sitting at a computer.",
+                  "D. The man is holding an umbrella."
+                ]
+              },
+              "items": [
+                {
+                  "type": "MCQ",
+                  "prompt": "Chọn câu mô tả đúng nhất về bức ảnh.",
+                  "reason": "Câu A mô tả người đàn ông đang xếp các hộp.",
+                  "choices": [
+                    {
+                      "key": "A",
+                      "text": "A"
+                    },
+                    {
+                      "key": "B",
+                      "text": "B"
+                    },
+                    {
+                      "key": "C",
+                      "text": "C"
+                    },
+                    {
+                      "key": "D",
+                      "text": "D"
+                    }
+                  ],
+                  "answer": "A"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "id": "packing-audio-revised",
+      "name": "packing-audio-revised.mp3",
+      "mime": "audio/mpeg"
+    },
+    {
+      "id": "packing-image-revised",
+      "name": "packing-image-revised.png",
+      "mime": "image/png"
+    }
+  ]
+}

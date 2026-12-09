@@ -11,6 +11,7 @@ import { AuthSubmit } from "./AuthControls";
 export type AuthScreenProps = {
   returnTo: string;
   error?: string;
+  notice?: string;
 };
 
 type AuthFormProps = AuthScreenProps & {
@@ -36,17 +37,8 @@ const errorMessages: Record<string, string> = {
   google_unavailable: "Google chưa được cấu hình ở môi trường này.",
 };
 
-export function AuthEmailField() {
-  return (
-    <label className={styles.field}>
-      <span>Email</span>
-      <input className={styles.input} autoComplete="email" name="email" placeholder="ban@example.com" required type="email" />
-    </label>
-  );
-}
-
 export function AuthForm({
-  returnTo, error, title, subtitle, action, submitLabel, googleLabel,
+  returnTo, error, notice, title, subtitle, action, submitLabel, googleLabel,
   alternatePath, alternatePrompt, alternateLabel, children,
 }: AuthFormProps) {
   const alternateHref = returnTo === routes.app
@@ -58,6 +50,7 @@ export function AuthForm({
     <section className={styles.card} aria-labelledby="auth-title">
       <h1 id="auth-title">{title}</h1>
       <p className={styles.subtitle}>{subtitle}</p>
+      {notice && <p className={styles.notice} role="status">{notice}</p>}
       {error && (
         <p className={styles.error} role="alert">
           {Object.hasOwn(errorMessages, error) ? errorMessages[error] : "Không thể đăng nhập bằng Google. Vui lòng thử lại."}

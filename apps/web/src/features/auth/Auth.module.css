@@ -112,6 +112,38 @@
   gap: 9px;
 }
 
+.formOptions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recoveryLink {
+  color: var(--auth-accent, var(--toeic));
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.recoveryLink:hover { text-decoration: underline; }
+
+.notice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 14px;
+}
+
+.securityCard {
+  width: min(100%, 460px);
+  margin-inline: auto;
+  --auth-text: var(--deep, var(--ink));
+  --auth-muted: #5f6d84;
+  --auth-accent: var(--toeic);
+}
+
 .field {
   display: grid;
   min-width: 0;

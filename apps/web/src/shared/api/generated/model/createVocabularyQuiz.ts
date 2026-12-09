@@ -6,9 +6,16 @@
  * OpenAPI spec version: 0.4.0
  */
 import type { ExamType } from './examType';
+import type { MemoryStatus } from './memoryStatus';
+import type { SavedWordSourceKind } from './savedWordSourceKind';
+import type { VocabularyQuizMode } from './vocabularyQuizMode';
 
 export interface CreateVocabularyQuiz {
   sessionId: string;
   exam: ExamType;
   dueOnly: boolean;
+  mode?: VocabularyQuizMode;
+  source?: SavedWordSourceKind;
+  memoryStatus?: MemoryStatus;
+  reviewMistakes?: boolean;
 }

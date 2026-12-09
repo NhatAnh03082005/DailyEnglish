@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { routes, safeReturnTo } from "@/shared/lib/routes";
+import { initialsFor } from "@/shared/lib/initials";
 
 import { readBackendSession } from "./backend";
 import { backendAuthEnabled, backendSessionCookie, googleAuthEnabled, isMockRole, mockSessionCookie } from "./config";
@@ -13,12 +14,6 @@ import { auth, signOut } from "./google";
 
 const mockIdentityCookie = "dailyenglish_mock_identity";
 const mockNameCookie = "dailyenglish_mock_name";
-
-function initialsFor(name: string) {
-  const words = name.split(/\s+/);
-  return [words[0], words.length > 1 ? words.at(-1) : undefined]
-    .filter(Boolean).map((word) => Array.from(word ?? "")[0]).join("").toLocaleUpperCase("vi");
-}
 
 export type Session = {
   userId: string;

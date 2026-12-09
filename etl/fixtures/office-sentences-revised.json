@@ -1,0 +1,8 @@
+{
+  "title": "Fixture · Office Sentences",
+  "items": [
+    {"sentence": "Visitors must _____ at the front desk.", "choices": ["register", "registers", "registered", "registration"], "answer": "A", "reason": "Sau must dùng động từ nguyên mẫu."},
+    {"sentence": "The meeting starts _____ nine o’clock.", "choices": ["in", "at", "on", "from"], "answer": "B", "reason": "Dùng at trước giờ cụ thể."},
+    {"sentence": "Please send the invoice _____ Friday.", "choices": ["since", "above", "by", "under"], "answer": "C", "reason": "Dùng by để chỉ hạn chót."}
+  ]
+}

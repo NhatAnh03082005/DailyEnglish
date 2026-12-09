@@ -1,6 +1,9 @@
 using System.Security.Claims;
 using DailyEnglish.Api.Catalog;
 using DailyEnglish.Api.Data;
+using DailyEnglish.Api.Modules.Etl;
+using DailyEnglish.Api.Modules.Lumi;
+using DailyEnglish.Api.Rewards;
 using DailyEnglish.Api.Vocabulary;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,17 +30,26 @@ internal static class AttemptEndpoints
         writes.MapPost("/{attemptId:guid}/submit", Submit).WithName("submitAttempt").Produces<AttemptResult>();
         routes.MapGet("/{attemptId:guid}/result", ReadResult).WithName("getAttemptResult").Produces<AttemptResult>();
         routes.MapGet("/{attemptId:guid}/mistakes", ReadMistakes).WithName("listAttemptMistakes").Produces<Mistake[]>();
+        routes.MapGet("/{attemptId:guid}/review", ReadReview).WithName("getAttemptReview").Produces<AttemptReview>();
+        writes.MapPost("/{attemptId:guid}/retry-mistakes", RetryMistakes).WithName("retryAttemptMistakes").Produces<AttemptSnapshot>(201);
+        routes.MapGet("/{attemptId:guid}/transcripts", ReadTranscripts).WithName("listListeningTranscripts").Produces<ListeningTranscript[]>();
+        routes.MapGet("/{attemptId:guid}/media/{clipId:guid}/{kind}", ReadMedia)
+            .WithName("getListeningMedia")
+            .Produces(200, contentType: "audio/mpeg", additionalContentTypes: ["image/png"])
+            .Produces(206, contentType: "audio/mpeg", additionalContentTypes: ["image/png"]);
     }
 
     internal static Guid Viewer(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    internal static async Task ExpireCatalogAttempts(CatalogDbContext db, ClaimsPrincipal user, string exam, int part, CancellationToken ct)
+    internal static async Task ExpireCatalogAttempts(CatalogDbContext db, ClaimsPrincipal user, string exam, int part,
+        string? track, string? skill, CancellationToken ct, string? selectionKey = null)
     {
         var viewer = Viewer(user);
         var now = DateTimeOffset.UtcNow;
         var expired = await db.Attempts.AsNoTracking()
-            .Where(x => x.UserId == viewer && x.SubmittedAt == null && x.ExpiresAt <= now &&
-                x.TestVersion.PracticeTest.Exam == exam && x.TestVersion.PracticeTest.Part == part)
+            .Where(x => x.UserId == viewer && x.SourceAttemptId == null && x.SubmittedAt == null && x.ExpiresAt <= now && x.SelectionKey == selectionKey &&
+                x.TestVersion.PracticeTest.Exam == exam && x.TestVersion.PracticeTest.Part == part &&
+                x.TestVersion.PracticeTest.Track == track && x.TestVersion.PracticeTest.Skill == skill)
             .Select(x => x.Id).ToArrayAsync(ct);
         foreach (var id in expired)
             await WithAttempt(db, id, user, async attempt =>
@@ -51,8 +63,10 @@ internal static class AttemptEndpoints
     {
         if (request.Mode is not ("simulation" or "practice") ||
             (request.Mode == "simulation" && request.TimeLimitMinutes != null) ||
-            request.TimeLimitMinutes is < 1 or > 60 || request.TargetCorrect < 1)
-            return Error(400, "invalid_setup", "Kiểm tra chế độ, thời lượng và số câu mục tiêu.");
+            request.TimeLimitMinutes is < 1 or > 120)
+            return Error(400, "invalid_setup", "Kiểm tra chế độ và thời lượng.");
+        if ((request.Target is null) == (request.TargetCorrect is null) || request.TargetCorrect < 1)
+            return Error(400, "invalid_target", "Chọn một mục tiêu theo điểm, band hoặc số câu đúng.");
 
         var viewer = Viewer(user);
         var lockKey = $"practice:{viewer}:{request.TestId}";
@@ -61,15 +75,21 @@ internal static class AttemptEndpoints
         var now = DatabaseNow();
         var version = await db.PracticeTestVersions
             .Include(x => x.PracticeTest).Include(x => x.Questions).ThenInclude(x => x.Options)
+            .Include(x => x.Passages).Include(x => x.ListeningClips).AsSplitQuery()
             .Where(x => x.PracticeTestId == request.TestId && x.PublishedAt != null &&
-                x.PracticeTest.Exam == "toeic" && x.PracticeTest.Part == 5)
+                (x.PracticeTest.Exam == "toeic" || (x.PracticeTest.Exam == "ielts" &&
+                    (x.PracticeTest.Track != null || x.PracticeTest.Skill == "listening"))))
             .OrderByDescending(x => x.Number).FirstOrDefaultAsync(ct);
-        if (version == null) return Error(404, "test_not_found", "Đề Part 5 này không khả dụng.");
-        if (request.TargetCorrect > version.Questions.Count)
-            return Error(400, "invalid_target", "Mục tiêu vượt quá số câu của đề.");
-
+        if (version == null) return Error(404, "test_not_found", "Đề luyện này không khả dụng.");
+        var test = version.PracticeTest;
+        var selection = request.Selection;
+        if ((selection is not null && (test.Part != 0 || !selection.IsValid(test.Exam) ||
+            selection.Scope == "part" && version.EtlContentHash is null)) ||
+            (selection is null && test.Exam == "toeic" && test.Part == 0))
+            return Error(400, "invalid_selection", "Phạm vi luyện không phù hợp với đề.");
+        var selectionKey = selection?.Key();
         var activeId = await db.Attempts.Where(x => x.UserId == viewer && x.TestVersion.PracticeTestId == request.TestId &&
-                x.SubmittedAt == null && (x.ExpiresAt == null || x.ExpiresAt > now))
+                x.SourceAttemptId == null && x.SelectionKey == selectionKey && x.SubmittedAt == null && (x.ExpiresAt == null || x.ExpiresAt > now))
             .OrderByDescending(x => x.StartedAt).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
         var active = activeId is { } id ? await LoadLocked(db, id, viewer, ct) : null;
         if (active is { SubmittedAt: null } && (active.ExpiresAt == null || active.ExpiresAt > DateTimeOffset.UtcNow))
@@ -79,11 +99,23 @@ internal static class AttemptEndpoints
             return Results.Created($"/api/attempts/{active.Id}", existing);
         }
 
-        var minutes = request.Mode == "simulation" ? version.SuggestedMinutes : request.TimeLimitMinutes;
+        var selected = selection?.Select(version).Questions;
+        var count = selected?.Length ?? version.Questions.Count;
+        if (count == 0)
+            return Error(400, "selection_unavailable", "Đề hiện chưa đủ nhóm câu phù hợp. Hãy chọn phạm vi hoặc số câu khác.");
+        if (request.TargetCorrect > count)
+            return Error(400, "invalid_target", "Mục tiêu vượt quá số câu của đề.");
+        var scoring = PracticeScoring.For(test.Exam, test.Part, test.Track, test.Skill, count, selection);
+        if (request.Target is { } target && (scoring is null || !scoring.Accepts(target)))
+            return Error(400, "invalid_target", "Mục tiêu không hợp lệ với thang điểm của đề.");
+
+        var minutes = request.Mode == "simulation" ? selection?.Minutes(version, count) ?? version.SuggestedMinutes : request.TimeLimitMinutes;
         var attempt = new Attempt
         {
             Id = Guid.NewGuid(), UserId = viewer, TestVersionId = version.Id, TestVersion = version,
+            SelectionKey = selectionKey, QuestionIds = selected?.Select(question => question.Id).ToArray(),
             Mode = request.Mode, TargetCorrect = request.TargetCorrect, StartedAt = now,
+            TargetValue = request.Target?.Value, ScoreVersion = scoring?.Version,
             ExpiresAt = minutes is { } value ? now.AddMinutes(value) : null,
         };
         db.Attempts.Add(attempt);
@@ -103,14 +135,15 @@ internal static class AttemptEndpoints
     private static Task<IResult> Save(Guid attemptId, SaveAnswerRequest request, ClaimsPrincipal user, CatalogDbContext db, CancellationToken ct) =>
         WithAttempt(db, attemptId, user, async attempt =>
         {
+            var question = Questions(attempt).SingleOrDefault(x => x.Id == request.QuestionId);
+            var validated = question is null ? null : AnswerRules.Validate(question, request.Answer);
             if (request.ClientMutationId == Guid.Empty || request.BaseRevision < 0 || request.BaseRevision > attempt.Revision ||
-                request.Answer is not ("A" or "B" or "C" or "D") ||
-                !attempt.TestVersion.Questions.Any(x => x.Id == request.QuestionId && x.Options.Any(option => option.Label == request.Answer)))
+                validated is null)
                 return Error(400, "invalid_answer", "Đáp án hoặc phiên bản không hợp lệ.");
 
             var previous = await db.AnswerMutations.FindAsync([attemptId, request.ClientMutationId], ct);
             if (previous is not null)
-                return previous.QuestionId == request.QuestionId && previous.Answer == request.Answer && previous.BaseRevision == request.BaseRevision
+                return previous.QuestionId == request.QuestionId && previous.Answer == validated && previous.BaseRevision == request.BaseRevision
                     ? Results.Ok(new AnswerReceipt(previous.ClientMutationId, previous.Revision, previous.SavedAt))
                     : Conflict(attempt, "mutation_key_reused", "Mã lưu đã được dùng cho một thay đổi khác.");
 
@@ -122,17 +155,17 @@ internal static class AttemptEndpoints
                     : Conflict(attempt, "attempt_locked", "Bài đã nộp.");
 
             var answer = await db.AttemptAnswers.FindAsync([attemptId, request.QuestionId], ct);
-            if (answer != null && answer.Revision > request.BaseRevision && answer.Answer != request.Answer)
+            if (answer != null && answer.Revision > request.BaseRevision && answer.Answer != validated)
                 return Conflict(attempt, "answer_conflict", "Câu này đã được sửa ở phiên khác.", new(answer.QuestionId, answer.Answer));
 
-            if (answer?.Answer != request.Answer)
+            if (answer?.Answer != validated)
             {
                 attempt.Revision++;
-                if (answer == null) db.AttemptAnswers.Add(new(attemptId, request.QuestionId, request.Answer, attempt.Revision));
-                else db.Entry(answer).CurrentValues.SetValues(answer with { Answer = request.Answer, Revision = attempt.Revision });
+                if (answer == null) db.AttemptAnswers.Add(new(attemptId, request.QuestionId, validated, attempt.Revision));
+                else db.Entry(answer).CurrentValues.SetValues(answer with { Answer = validated, Revision = attempt.Revision });
             }
 
-            var receipt = new AnswerMutation(attemptId, request.ClientMutationId, request.QuestionId, request.Answer,
+            var receipt = new AnswerMutation(attemptId, request.ClientMutationId, request.QuestionId, validated,
                 request.BaseRevision, attempt.Revision, DatabaseNow());
             db.AnswerMutations.Add(receipt);
             await db.SaveChangesAsync(ct);
@@ -150,7 +183,7 @@ internal static class AttemptEndpoints
             var now = DatabaseNow();
             var result = await db.AttemptResults.FindAsync([attemptId], ct)
                 ?? await Grade(db, attempt, attempt.ExpiresAt is { } deadline && deadline <= now ? deadline : now, key, ct);
-            return Results.Ok(ToResult(attempt, result));
+            return Results.Ok(await ToResult(db, attempt, result, ct));
         }, ct);
     }
 
@@ -159,10 +192,16 @@ internal static class AttemptEndpoints
         {
             await FinalizeIfExpired(db, attempt, ct);
             var result = await db.AttemptResults.FindAsync([attempt.Id], ct);
-            return result is null ? Error(409, "attempt_in_progress", "Bài chưa được nộp.") : Results.Ok(ToResult(attempt, result));
+            return result is null ? Error(409, "attempt_in_progress", "Bài chưa được nộp.") : Results.Ok(await ToResult(db, attempt, result, ct));
         }, ct);
 
     private static Task<IResult> ReadMistakes(Guid attemptId, ClaimsPrincipal user, CatalogDbContext db, CancellationToken ct) =>
+        ReviewAttempt(attemptId, user, db, true, ct);
+
+    private static Task<IResult> ReadReview(Guid attemptId, ClaimsPrincipal user, CatalogDbContext db, CancellationToken ct) =>
+        ReviewAttempt(attemptId, user, db, false, ct);
+
+    private static Task<IResult> ReviewAttempt(Guid attemptId, ClaimsPrincipal user, CatalogDbContext db, bool mistakesOnly, CancellationToken ct) =>
         WithAttempt(db, attemptId, user, async attempt =>
         {
             await FinalizeIfExpired(db, attempt, ct);
@@ -170,18 +209,98 @@ internal static class AttemptEndpoints
             var answers = await Answers(db, attempt.Id, ct);
             var saved = await db.LearnerWords.Where(x => x.UserId == attempt.UserId && x.Exam == attempt.TestVersion.PracticeTest.Exam)
                 .Select(x => x.Lemma).ToHashSetAsync(ct);
-            var mistakes = new List<Mistake>();
-            foreach (var question in attempt.TestVersion.Questions.OrderBy(x => x.Position))
+            var review = new List<Mistake>();
+            foreach (var (question, index) in Questions(attempt).Select((question, index) => (question, index)))
             {
                 var selected = answers.GetValueOrDefault(question.Id);
-                if (selected == question.CorrectLabel) continue;
-                var lemma = question.VocabularyLemma is { } candidate && PartFiveGlossary.Entries.ContainsKey(candidate) ? candidate : null;
-                mistakes.Add(new(question.Id, question.Position, question.Prompt, selected, question.CorrectLabel,
-                    question.Explanation, question.Options.SingleOrDefault(x => x.Label == selected)?.Text,
-                    question.Options.Single(x => x.Label == question.CorrectLabel).Text, lemma, lemma is not null && saved.Contains(lemma)));
+                var isCorrect = AnswerRules.IsCorrect(question, selected);
+                if (mistakesOnly && isCorrect) continue;
+                var lemma = !isCorrect && question.VocabularyLemma is { } candidate && PartFiveGlossary.Entries.ContainsKey(candidate) ? candidate : null;
+                var typed = AnswerRules.IsCompletion(question.QuestionType);
+                var correct = typed ? string.Join(" / ", question.AcceptedAnswers!) : question.CorrectLabel!;
+                var selectedText = typed ? selected : question.Options.SingleOrDefault(x => x.Label == selected)?.Text;
+                review.Add(new(question.Id, index + 1, question.Prompt, string.IsNullOrEmpty(selected) ? null : selected, correct,
+                    question.Explanation, selectedText, typed ? correct : question.Options.Single(x => x.Label == correct).Text, lemma,
+                    lemma is not null && saved.Contains(lemma), ReadingPassage.From(question.Passage), isCorrect,
+                    question.Options.OrderBy(x => x.Label).Select(x => new QuestionOption(x.Label, x.Label, x.Text)).ToArray()));
             }
-            return Results.Ok(mistakes.ToArray());
+            if (mistakesOnly) return Results.Ok(review.ToArray());
+            var now = DateTimeOffset.UtcNow;
+            var activeRetry = await db.Attempts.Where(x => x.SourceAttemptId == attempt.Id && x.SubmittedAt == null &&
+                    (x.ExpiresAt == null || x.ExpiresAt > now))
+                .Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
+            return Results.Ok(new AttemptReview(review.ToArray(), review.Count(x => !x.IsCorrect), activeRetry));
         }, ct);
+
+    private static Task<IResult> RetryMistakes(Guid attemptId, RetryMistakesRequest request, ClaimsPrincipal user,
+        CatalogDbContext db, CancellationToken ct) =>
+        WithAttempt(db, attemptId, user, async source =>
+        {
+            await FinalizeIfExpired(db, source, ct);
+            if (source.SubmittedAt == null) return Error(409, "attempt_in_progress", "Bài chưa được nộp.");
+            if (request.TargetCorrect < 1 || request.TimeLimitMinutes is < 1 or > 120)
+                return Error(400, "invalid_setup", "Kiểm tra thời lượng và số câu mục tiêu.");
+            // The source row lock serializes starts for this particular set of mistakes.
+            var now = DatabaseNow();
+            var activeId = await db.Attempts.Where(x => x.SourceAttemptId == source.Id && x.SubmittedAt == null)
+                .OrderByDescending(x => x.StartedAt).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
+            if (activeId is { } id && await LoadLocked(db, id, source.UserId, ct) is { SubmittedAt: null } active &&
+                !await FinalizeIfExpired(db, active, ct))
+                return Results.Created($"/api/attempts/{id}", await Snapshot(db, active, ct));
+
+            var answers = await Answers(db, source.Id, ct);
+            var questionIds = Questions(source).Where(x => !AnswerRules.IsCorrect(x, answers.GetValueOrDefault(x.Id)))
+                .Select(x => x.Id).ToArray();
+            if (questionIds.Length == 0) return Error(409, "no_mistakes", "Bài này không có câu sai hoặc bỏ trống.");
+            if (request.TargetCorrect > questionIds.Length)
+                return Error(400, "invalid_target", "Mục tiêu vượt quá số câu cần luyện lại.");
+            var attempt = new Attempt
+            {
+                Id = Guid.NewGuid(), UserId = source.UserId, TestVersionId = source.TestVersionId, TestVersion = source.TestVersion,
+                SourceAttemptId = source.Id, SelectionKey = source.SelectionKey, QuestionIds = questionIds,
+                Mode = "practice", StartedAt = now, TargetCorrect = request.TargetCorrect,
+                ExpiresAt = request.TimeLimitMinutes is { } minutes ? now.AddMinutes(minutes) : null,
+            };
+            db.Attempts.Add(attempt);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/attempts/{attempt.Id}", await Snapshot(db, attempt, ct));
+        }, ct);
+
+    private static Task<IResult> ReadTranscripts(Guid attemptId, ClaimsPrincipal user, CatalogDbContext db, CancellationToken ct) =>
+        WithAttempt(db, attemptId, user, async attempt =>
+        {
+            await FinalizeIfExpired(db, attempt, ct);
+            if (attempt.SubmittedAt == null) return Error(409, "attempt_in_progress", "Transcript mở sau khi nộp bài.");
+
+            var clips = Questions(attempt).Select((question, index) => new { question.ListeningClip, Order = index + 1 })
+                .Where(question => question.ListeningClip is not null).GroupBy(question => question.ListeningClip!)
+                .Select(group => new ListeningTranscript(group.Key.Id, group.Key.HasImage,
+                    group.Select(question => question.Order).ToArray(), group.Key.Transcript, group.Key.Title));
+            return Results.Ok(clips.ToArray());
+        }, ct);
+
+    private static async Task<IResult> ReadMedia(Guid attemptId, Guid clipId, string kind, ClaimsPrincipal user,
+        CatalogDbContext db, EtlMediaStorage media, CancellationToken ct)
+    {
+        if (kind is not ("audio" or "image")) return Results.NotFound();
+        var viewer = Viewer(user);
+        var versionId = await db.Attempts.AsNoTracking().Where(attempt =>
+            attempt.Id == attemptId && attempt.UserId == viewer &&
+            attempt.TestVersion.Questions.Any(question => question.ListeningClipId == clipId &&
+                (kind == "audio" || question.ListeningClip!.HasImage) &&
+                (attempt.QuestionIds == null || attempt.QuestionIds.Contains(question.Id))))
+            .Select(attempt => (Guid?)attempt.TestVersionId).SingleOrDefaultAsync(ct);
+        if (versionId is null) return Results.NotFound();
+        var contentType = kind == "audio" ? "audio/mpeg" : "image/png";
+        var imported = await db.Set<EtlPublishedMedia>().FindAsync([versionId.Value, clipId, kind], ct);
+        if (imported is not null) return await media.Serve(imported.ObjectKey, imported.Sha256, imported.Size, contentType, ct);
+
+        var extension = kind == "audio" ? "mp3" : "png";
+        var file = Path.Combine(ListeningSeed.AssetDirectory, $"{clipId:D}.{extension}");
+        return File.Exists(file)
+            ? Results.File(file, contentType, enableRangeProcessing: true)
+            : Results.NotFound();
+    }
 
     private static async Task<IResult> WithAttempt(CatalogDbContext db, Guid id, ClaimsPrincipal user,
         Func<Attempt, Task<IResult>> action, CancellationToken ct)
@@ -201,7 +320,8 @@ internal static class AttemptEndpoints
         var attempt = rows.SingleOrDefault();
         if (attempt != null)
             await db.Entry(attempt).Reference(x => x.TestVersion).Query().Include(x => x.PracticeTest)
-                .Include(x => x.Questions).ThenInclude(x => x.Options).LoadAsync(ct);
+                .Include(x => x.Questions).ThenInclude(x => x.Options)
+                .Include(x => x.Passages).Include(x => x.ListeningClips).AsSplitQuery().LoadAsync(ct);
         return attempt;
     }
 
@@ -215,22 +335,57 @@ internal static class AttemptEndpoints
     private static async Task<ScoredAttempt> Grade(CatalogDbContext db, Attempt attempt, DateTimeOffset submittedAt, Guid? key, CancellationToken ct)
     {
         var answers = await Answers(db, attempt.Id, ct);
-        var questions = attempt.TestVersion.Questions;
-        var correct = questions.Count(x => answers.GetValueOrDefault(x.Id) == x.CorrectLabel);
-        var xp = answers.Count == 0 ? 0 : correct >= attempt.TargetCorrect ? 50 : 20;
-        if (xp > 0)
+        var questions = Questions(attempt);
+        var test = attempt.TestVersion.PracticeTest;
+        var listeningTotal = 0;
+        var listeningCorrect = 0;
+        var readingCorrect = 0;
+        var answered = 0;
+        var correctedQuestions = new List<Guid>();
+        foreach (var question in questions)
         {
-            var inserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
-                INSERT INTO practice_rewards ("UserId", "TestVersionId", "AttemptId", "Xp")
-                VALUES ({attempt.UserId}, {attempt.TestVersionId}, {attempt.Id}, {xp})
-                ON CONFLICT ("UserId", "TestVersionId") DO NOTHING
-                """, ct);
-            if (inserted == 0) xp = 0;
+            var answer = answers.GetValueOrDefault(question.Id);
+            if (!string.IsNullOrEmpty(answer)) answered++;
+            var correctAnswer = AnswerRules.IsCorrect(question, answer);
+            if (correctAnswer && attempt.SourceAttemptId is not null) correctedQuestions.Add(question.Id);
+            var listening = test.Exam == "toeic" ? (question.Part ?? test.Part) is >= 1 and <= 4 : test.Skill == "listening";
+            if (listening)
+            {
+                listeningTotal++;
+                if (correctAnswer) listeningCorrect++;
+            }
+            else if (correctAnswer) readingCorrect++;
         }
+        var readingTotal = questions.Length - listeningTotal;
+        var correct = listeningCorrect + readingCorrect;
+        var scoring = PracticeScoring.ByVersion(attempt.ScoreVersion);
+        var listeningScore = scoring?.ListeningScore(listeningCorrect);
+        var readingScore = scoring?.ReadingScore(readingCorrect);
+        var readingBand = scoring?.ReadingBand(readingTotal, readingCorrect);
+        var listeningBand = scoring?.ListeningBand(listeningTotal, listeningCorrect);
+        if (scoring is null && attempt.SourceAttemptId is null && attempt.SelectionKey is null && test.Exam == "ielts")
+        {
+            readingBand = IeltsReadingBands.Estimate(test.Track, readingTotal, readingCorrect);
+            if (test.Skill == "listening") listeningBand = IeltsListeningBands.Estimate(listeningTotal, listeningCorrect);
+        }
+        var toeicTotal = listeningScore + readingScore;
+        decimal? converted = scoring?.Target.Kind switch
+        {
+            "toeic-total" => toeicTotal,
+            "toeic-listening" => listeningScore,
+            "toeic-reading" => readingScore,
+            "ielts-band" => listeningBand ?? readingBand,
+            _ => null,
+        };
+        var targetMet = answered > 0 && (attempt.TargetValue is { } value ? converted >= value : correct >= attempt.TargetCorrect);
+        var (xp, eligibility) = await PracticeXp.Award(db, attempt, answered, correct, questions.Length, targetMet, converted,
+            correctedQuestions, submittedAt, ct);
         attempt.SubmittedAt = submittedAt;
-        var result = new ScoredAttempt(attempt.Id, correct, questions.Count, xp, submittedAt, key);
+        var result = new ScoredAttempt(attempt.Id, correct, questions.Length, xp, submittedAt, key, readingBand, listeningBand,
+            targetMet, listeningCorrect, listeningTotal, listeningScore, readingCorrect, readingTotal, readingScore, toeicTotal, eligibility);
         db.AttemptResults.Add(result);
         await db.SaveChangesAsync(ct);
+        if (xp > 0) await LumiProgression.RefreshLocked(db, attempt.UserId, ct);
         return result;
     }
 
@@ -240,24 +395,53 @@ internal static class AttemptEndpoints
     private static async Task<AttemptSnapshot> Snapshot(CatalogDbContext db, Attempt attempt, CancellationToken ct)
     {
         var answers = await Answers(db, attempt.Id, ct);
-        var questions = attempt.TestVersion.Questions.OrderBy(x => x.Position).Select(x => new AttemptQuestion(
-            x.Id, x.Position, x.Prompt, x.Options.OrderBy(option => option.Label)
-                .Select(option => new QuestionOption(option.Label, option.Label, option.Text)).ToArray())).ToArray();
+        var test = attempt.TestVersion.PracticeTest;
+        var questions = Questions(attempt).Select((x, index) => new AttemptQuestion(
+            x.Id, index + 1, x.Prompt, x.Options.OrderBy(option => option.Label)
+                .Select(option => new QuestionOption(option.Label, option.Label,
+                    test.Exam == "toeic" && (x.Part ?? test.Part) is 1 or 2 ? "" : option.Text)).ToArray(),
+            ReadingPassage.From(x.Passage), x.ListeningClip is { } clip ? new ListeningClip(clip.Id, clip.HasImage, clip.Title) : null,
+            x.QuestionType, x.MaxWords, x.Part)).ToArray();
         return new(attempt.Id, attempt.SubmittedAt == null ? "in_progress" : "submitted", attempt.Revision, attempt.TargetCorrect,
             attempt.StartedAt, attempt.ExpiresAt, DateTimeOffset.UtcNow, attempt.Mode, Summary(attempt), questions,
-            answers.Select(entry => new SavedAnswer(entry.Key, entry.Value)).ToArray());
+            answers.Select(entry => new SavedAnswer(entry.Key, entry.Value)).ToArray(),
+            Target(attempt), PracticeScoring.ByVersion(attempt.ScoreVersion)?.Reference(), attempt.SourceAttemptId);
     }
 
     private static PracticeTestSummary Summary(Attempt attempt)
     {
         var test = attempt.TestVersion.PracticeTest;
-        return new(test.Id, test.Title, test.Exam, test.Part, attempt.TestVersion.Questions.Count,
-            attempt.TestVersion.SuggestedMinutes, attempt.SubmittedAt == null ? "in_progress" : "completed", null);
+        var selection = PracticeSelection.Read(attempt.SelectionKey);
+        var count = attempt.QuestionIds?.Length ?? attempt.TestVersion.Questions.Count;
+        return new(test.Id, attempt.TestVersion.PublishedTitle ?? test.Title, test.Exam,
+            selection?.Scope == "part" ? selection.Part!.Value : test.Part, count,
+            selection?.Minutes(attempt.TestVersion, count) ?? attempt.TestVersion.SuggestedMinutes,
+            attempt.SubmittedAt == null ? "in_progress" : "completed", null,
+            Source: EtlSources.Attribution(test.Slug), Track: test.Track, Skill: test.Skill, Selection: selection);
     }
 
-    private static AttemptResult ToResult(Attempt attempt, ScoredAttempt result) => new(attempt.Id, "submitted",
-        result.CorrectCount, result.TotalCount, attempt.TargetCorrect, result.CorrectCount >= attempt.TargetCorrect,
-        result.AwardedXp, result.SubmittedAt, Summary(attempt));
+    private static PracticeQuestion[] Questions(Attempt attempt)
+    {
+        var questions = attempt.TestVersion.Questions;
+        if (attempt.QuestionIds is null) return questions.OrderBy(question => question.Position).ToArray();
+        var byId = questions.ToDictionary(question => question.Id);
+        return attempt.QuestionIds.Select(id => byId[id]).ToArray();
+    }
+
+    private static async Task<AttemptResult> ToResult(CatalogDbContext db, Attempt attempt, ScoredAttempt result, CancellationToken ct)
+    {
+        var rewards = XpLedger.Lines(await XpLedger.ForActivity(db, attempt.UserId, XpLedger.Practice, attempt.Id).ToArrayAsync(ct));
+        return new(attempt.Id, "submitted", result.CorrectCount, result.TotalCount, attempt.TargetCorrect,
+            result.TargetMet ?? result.CorrectCount >= attempt.TargetCorrect, result.AwardedXp, result.SubmittedAt, Summary(attempt),
+            rewards, result.XpEligibility, result.ReadingBand, result.ListeningBand, Target(attempt),
+            PracticeScoring.ByVersion(attempt.ScoreVersion)?.Reference(),
+            result.ListeningTotal > 0 ? new(result.ListeningCorrect!.Value, result.ListeningTotal.Value, result.ListeningScore) : null,
+            result.ReadingTotal > 0 ? new(result.ReadingCorrect!.Value, result.ReadingTotal.Value, result.ReadingScore) : null,
+            result.ToeicTotalScore, attempt.SourceAttemptId);
+    }
+
+    private static ScoreTarget? Target(Attempt attempt) => attempt.TargetValue is { } value
+        ? new(PracticeScoring.ByVersion(attempt.ScoreVersion)!.Target.Kind, value) : null;
 
     private static IResult Error(int status, string code, string message) =>
         Results.Json(new { code, message }, statusCode: status);

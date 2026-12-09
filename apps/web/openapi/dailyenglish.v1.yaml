@@ -63,6 +63,54 @@ paths:
           description: Đã đăng xuất.
         '403':
           $ref: '#/components/responses/Forbidden'
+  /auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ForgotPasswordRequest' }
+      responses:
+        '202':
+          description: Phản hồi giống nhau cho mọi địa chỉ email hợp lệ.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ForgotPasswordResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503':
+          description: Dịch vụ gửi email chưa nhận được yêu cầu.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+  /auth/reset-password:
+    post:
+      operationId: resetPassword
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204': { description: Đã đặt lại mật khẩu và thu hồi các phiên của tài khoản. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '204': { description: 'Đã đổi mật khẩu và thu hồi các phiên, gồm phiên hiện tại.' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /auth/session:
     get:
       operationId: getSession
@@ -96,11 +144,51 @@ paths:
             $ref: '#/components/schemas/ExamType'
         - name: part
           in: query
-          required: true
+          description: TOEIC dùng Part 1–7. IELTS dùng 0 cho toàn bài, 1–3 cho Reading và 1–4 cho Listening.
           schema:
             type: integer
-            minimum: 1
+            minimum: 0
             maximum: 7
+        - name: track
+          in: query
+          description: Chỉ dùng cho IELTS Reading.
+          schema:
+            type: string
+            enum: [academic, general]
+        - name: skill
+          in: query
+          description: Kỹ năng IELTS hoặc kỹ năng TOEIC khi luyện theo kỹ năng hay làm mini test.
+          schema:
+            type: string
+            enum: [reading, listening]
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [full, skill, mini, type]
+        - name: questionCount
+          in: query
+          schema:
+            type: integer
+        - name: questionType
+          in: query
+          schema:
+            type: string
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: collection
+          in: query
+          schema: { type: string, enum: [dailyenglish, wikibooks, etl-fixture, study4, dol] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [new, in_progress, completed] }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [title, newest, saved] }
+        - name: savedOnly
+          in: query
+          schema: { type: boolean }
       responses:
         '200':
           description: Danh sách đề phù hợp.
@@ -114,6 +202,29 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '400':
           $ref: '#/components/responses/ValidationError'
+  /practice-tests/{testId}/bookmark:
+    put:
+      operationId: setPracticeBookmark
+      parameters:
+        - name: testId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [saved]
+              properties:
+                saved: { type: boolean }
+      responses:
+        '204': { description: Đã lưu hoặc bỏ lưu đề. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /attempts:
     post:
       operationId: createAttempt
@@ -256,13 +367,356 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /attempts/{attemptId}/review:
+    get:
+      operationId: getAttemptReview
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Toàn bộ câu, đáp án và giải thích của bài đã nộp.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptReview'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /attempts/{attemptId}/retry-mistakes:
+    post:
+      operationId: retryAttemptMistakes
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetCorrect]
+              properties:
+                targetCorrect: { type: integer, minimum: 1 }
+                timeLimitMinutes: { type: integer, minimum: 1, maximum: 120, nullable: true }
+      responses:
+        '201':
+          description: Bài luyện lại đã tạo hoặc bài đang làm của lượt luyện lại.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptSnapshot'
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /attempts/{attemptId}/transcripts:
+    get:
+      operationId: listListeningTranscripts
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Transcript của các đoạn nghe trong bài đã nộp.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListeningTranscript'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /attempts/{attemptId}/vocabulary:
+    get:
+      operationId: listAttemptVocabulary
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+        - name: kind
+          in: query
+          schema: { $ref: '#/components/schemas/VocabularySourceKind' }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 10000, default: 1 }
+      responses:
+        '200':
+          description: Từ và ngữ cảnh trong phạm vi bài đã nộp.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttemptVocabularyPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /attempts/{attemptId}/media/{clipId}/{kind}:
+    get:
+      operationId: getListeningMedia
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+        - { name: clipId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: kind, in: path, required: true, schema: { type: string, enum: [audio, image] } }
+        - { name: Range, in: header, schema: { type: string } }
+      responses:
+        '200':
+          description: Tệp nghe hoặc ảnh của đoạn nghe thuộc phiên bản đề đang làm.
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        '206':
+          description: Một phần tệp theo Range đã yêu cầu.
+          headers:
+            Content-Range:
+              schema: { type: string }
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '416':
+          description: Khoảng byte nằm ngoài tệp.
+  /writing/prompts:
+    get:
+      operationId: listWritingPrompts
+      parameters:
+        - { name: track, in: query, schema: { type: string, enum: [academic, general] } }
+        - { name: task, in: query, schema: { type: integer, enum: [1, 2] } }
+      responses:
+        '200':
+          description: Dữ liệu IELTS Writing.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WritingPromptSummary'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /writing/attempts:
+    post:
+      operationId: startWritingAttempt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartWriting'
+      responses:
+        '201':
+          description: Dữ liệu IELTS Writing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WritingSnapshot'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /writing/attempts/{attemptId}:
+    get:
+      operationId: getWritingAttempt
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Dữ liệu IELTS Writing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WritingSnapshot'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /writing/attempts/{attemptId}/draft:
+    post:
+      operationId: saveWritingDraft
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveWriting'
+      responses:
+        '200':
+          description: Dữ liệu IELTS Writing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WritingSnapshot'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Phiên bản hoặc trạng thái đã thay đổi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WritingConflict'
+  /writing/attempts/{attemptId}/submit:
+    post:
+      operationId: submitWritingAttempt
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitWriting'
+      responses:
+        '200':
+          description: Dữ liệu IELTS Writing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WritingSnapshot'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Phiên bản hoặc trạng thái đã thay đổi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WritingConflict'
+  /admin/etl/word-sources:
+    get:
+      operationId: listAdminVocabularySources
+      parameters:
+        - { name: exam, in: query, required: true, schema: { $ref: '#/components/schemas/ExamType' } }
+        - { name: kind, in: query, schema: { $ref: '#/components/schemas/VocabularySourceKind' } }
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000 } }
+      responses:
+        '200':
+          description: Các lần xuất hiện trong đề đã xuất bản.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VocabularySetSourcePage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/etl/word-sets:
+    get:
+      operationId: listAdminVocabularySets
+      parameters:
+        - { name: exam, in: query, schema: { $ref: '#/components/schemas/ExamType' } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000 } }
+      responses:
+        '200':
+          description: Bản nháp và bộ từ đã xuất bản.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VocabularySetPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/etl/word-sets/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getAdminVocabularySet
+      responses:
+        '200': { $ref: '#/components/responses/VocabularySetDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: saveVocabularySet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VocabularySetDraftRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/VocabularySetDetail' }
+        '201': { $ref: '#/components/responses/VocabularySetDetail' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/etl/word-sets/{id}/publish:
+    post:
+      operationId: publishVocabularySet
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PublishVocabularySetRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/VocabularySetDetail' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /vocabulary/sets:
+    get:
+      operationId: listPublishedVocabularySets
+      parameters:
+        - { name: exam, in: query, schema: { $ref: '#/components/schemas/ExamType' } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000 } }
+      responses:
+        '200':
+          description: Bộ từ đã xuất bản.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VocabularySetPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /vocabulary/sets/{id}:
+    get:
+      operationId: getPublishedVocabularySet
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { $ref: '#/components/responses/VocabularySetDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /vocabulary/words:
     get:
       operationId: listVocabularyWords
       parameters:
         - { name: exam, in: query, schema: { $ref: '#/components/schemas/ExamType' } }
         - { name: due, in: query, schema: { type: boolean } }
-        - { name: source, in: query, schema: { type: string, enum: [mistakes] } }
+        - { name: source, in: query, schema: { $ref: '#/components/schemas/SavedWordSourceKind' } }
+        - { name: reviewMistakes, in: query, schema: { type: boolean } }
         - { name: memoryStatus, in: query, schema: { $ref: '#/components/schemas/MemoryStatus' } }
       responses:
         '200':
@@ -299,6 +753,20 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /vocabulary/words/media/{wordId}/audio:
+    get:
+      operationId: readVocabularyWordAudio
+      parameters:
+        - { name: wordId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Audio phát âm cho từ đã lưu của tài khoản.
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        '206': { description: Một phần tệp âm thanh. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /vocabulary/quiz:
     post:
       operationId: startVocabularyQuiz
@@ -362,6 +830,124 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /vocabulary/quiz/{quizId}/media/{exerciseId}/audio:
+    get:
+      operationId: readVocabularyQuizAudio
+      parameters:
+        - { name: quizId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: exerciseId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Audio phát âm cho câu nghe của người học.
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        '206': { description: Một phần tệp âm thanh. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /account/profile:
+    get:
+      operationId: getLearnerProfile
+      responses:
+        '200':
+          description: Hồ sơ của tài khoản đang đăng nhập.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LearnerProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      operationId: updateLearnerProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LearnerProfile' }
+      responses:
+        '200':
+          description: Tên hiển thị đã lưu.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LearnerProfile' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /account/goals:
+    get:
+      operationId: getLearningGoals
+      responses:
+        '200':
+          description: Các mục tiêu theo kỳ thi đã lưu của tài khoản.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LearningGoals' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      operationId: updateLearningGoals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateLearningGoalsRequest' }
+      responses:
+        '200':
+          description: Danh sách mục tiêu sau khi lưu các kỳ thi được gửi lên.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LearningGoals' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /lumi:
+    get:
+      operationId: getLumi
+      responses:
+        '200':
+          description: Lumi và tủ đồ của người dùng hiện tại.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LumiState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /lumi/equipment:
+    put:
+      operationId: equipLumiItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemKey]
+              properties:
+                itemKey: { type: string, nullable: true, maxLength: 32 }
+      responses:
+        '200':
+          description: Lumi và tủ đồ sau khi lưu trang bị.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LumiState' }
+        '400':
+          description: Vật phẩm không hợp lệ.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Vật phẩm chưa được mở khóa.
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      parameters:
+        - { name: metric, in: query, schema: { $ref: '#/components/schemas/LeaderboardMetric' } }
+        - { name: period, in: query, schema: { $ref: '#/components/schemas/LeaderboardPeriod' } }
+        - { name: category, in: query, schema: { $ref: '#/components/schemas/LeaderboardCategory' } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
+      responses:
+        '200':
+          description: Trang xếp hạng và vị trí của người xem hiện tại.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeaderboardPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /progress/summary:
     get:
       operationId: getProgressSummary
@@ -372,6 +958,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProgressSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /progress/home:
+    get:
+      operationId: getHomeProgress
+      responses:
+        '200':
+          description: Tiến bộ, từ đến hạn và tối đa năm bài đang làm của người dùng hiện tại.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HomeProgress' }
         '401':
           $ref: '#/components/responses/Unauthorized'
   /progress/activities:
@@ -436,7 +1033,105 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+    VocabularySetDetail:
+      description: Bộ từ và các ngữ cảnh đã chọn theo thứ tự.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/VocabularySetDetail' }
   schemas:
+    WritingPromptSummary:
+      type: object
+      required: [id, track, task, title, minimumWords, suggestedMinutes, activeAttemptId, latestAttemptId]
+      properties:
+        id: { type: string, format: uuid }
+        track: { type: string, enum: [academic, general] }
+        task: { type: integer, enum: [1, 2] }
+        title: { type: string }
+        minimumWords: { type: integer }
+        suggestedMinutes: { type: integer }
+        activeAttemptId: { type: string, format: uuid, nullable: true }
+        latestAttemptId: { type: string, format: uuid, nullable: true }
+    WritingTaskDetail:
+      type: object
+      required: [id, track, task, title, minimumWords, suggestedMinutes, scenario, instructions, table]
+      properties:
+        id: { type: string, format: uuid }
+        track: { type: string, enum: [academic, general] }
+        task: { type: integer, enum: [1, 2] }
+        title: { type: string }
+        minimumWords: { type: integer }
+        suggestedMinutes: { type: integer }
+        scenario: { type: string }
+        instructions: { type: array, items: { type: string } }
+        table:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/WritingTable'
+    WritingTable:
+      type: object
+      required: [caption, columns, rows]
+      properties:
+        caption: { type: string }
+        columns: { type: array, items: { type: string } }
+        rows: { type: array, items: { type: array, items: { type: string } } }
+    WritingSnapshot:
+      type: object
+      required: [id, prompt, essay, revision, updatedAt, submittedAt, feedback]
+      properties:
+        id: { type: string, format: uuid }
+        prompt:
+          $ref: '#/components/schemas/WritingTaskDetail'
+        essay: { type: string }
+        revision: { type: integer, minimum: 0 }
+        updatedAt: { type: string, format: date-time }
+        submittedAt: { type: string, format: date-time, nullable: true }
+        feedback:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/WritingFeedback'
+    WritingFeedback:
+      type: object
+      required: [estimatedBand, wordCount, method, criteria]
+      properties:
+        estimatedBand: { type: number }
+        wordCount: { type: integer }
+        method: { type: string }
+        criteria:
+          type: array
+          items:
+            $ref: '#/components/schemas/WritingCriterion'
+    WritingCriterion:
+      type: object
+      required: [name, estimate, observation, nextStep]
+      properties:
+        name: { type: string }
+        estimate: { type: number }
+        observation: { type: string }
+        nextStep: { type: string }
+    WritingConflict:
+      type: object
+      required: [code, message, current]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        current:
+          $ref: '#/components/schemas/WritingSnapshot'
+    StartWriting:
+      type: object
+      required: [promptId]
+      properties:
+        promptId: { type: string, format: uuid }
+    SaveWriting:
+      type: object
+      required: [essay, revision]
+      properties:
+        essay: { type: string, maxLength: 16000 }
+        revision: { type: integer, minimum: 0 }
+    SubmitWriting:
+      type: object
+      required: [revision]
+      properties:
+        revision: { type: integer, minimum: 0 }
     ExamType:
       type: string
       enum: [toeic, ielts]
@@ -465,6 +1160,28 @@ components:
             type: array
             items:
               type: string
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+    ForgotPasswordResponse:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    ResetPasswordRequest:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token: { type: string, pattern: '^[0-9a-f]{64}$' }
+        newPassword: { type: string, format: password, minLength: 8, maxLength: 128 }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, format: password, minLength: 8, maxLength: 128 }
+        newPassword: { type: string, format: password, minLength: 8, maxLength: 128 }
     LoginRequest:
       type: object
       required: [email, password]
@@ -540,9 +1257,102 @@ components:
           type: string
           format: uuid
           nullable: true
+        source:
+          $ref: '#/components/schemas/PracticeSource'
+        track:
+          type: string
+          enum: [academic, general]
+        skill:
+          type: string
+          enum: [listening]
+        selection:
+          $ref: '#/components/schemas/PracticeSelection'
+        availableQuestionCounts:
+          type: array
+          items:
+            type: integer
+        targetOptions:
+          $ref: '#/components/schemas/ScoreTargetOptions'
+        collection:
+          type: string
+          nullable: true
+        bookmarked:
+          type: boolean
+    PracticeSelection:
+      type: object
+      required: [scope]
+      properties:
+        scope:
+          type: string
+          enum: [full, skill, mini, type, part]
+        skill:
+          type: string
+          nullable: true
+          enum: [listening, reading]
+        part:
+          type: integer
+          nullable: true
+        questionCount:
+          type: integer
+          nullable: true
+        questionType:
+          type: string
+          nullable: true
+    PracticeSource:
+      type: object
+      nullable: true
+      required: [name, url, license, licenseUrl, changes]
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        license:
+          type: string
+        licenseUrl:
+          type: string
+          format: uri
+        changes:
+          type: string
+    ScoreTargetKind:
+      type: string
+      enum: [toeic-total, toeic-listening, toeic-reading, ielts-band]
+    ScoreTarget:
+      type: object
+      required: [kind, value]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ScoreTargetKind'
+        value:
+          type: number
+    ScoreTargetOptions:
+      type: object
+      required: [kind, minimum, maximum, step, suggested]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ScoreTargetKind'
+        minimum: { type: number }
+        maximum: { type: number }
+        step: { type: number }
+        suggested: { type: number }
+    ScoreReference:
+      type: object
+      required: [version, sourceUrl]
+      properties:
+        version: { type: string }
+        sourceUrl: { type: string, format: uri }
+    SkillScore:
+      type: object
+      required: [correctCount, totalCount, score]
+      properties:
+        correctCount: { type: integer }
+        totalCount: { type: integer }
+        score: { type: integer, nullable: true }
     CreateAttemptRequest:
       type: object
-      required: [testId, targetCorrect, mode]
+      required: [testId, mode]
+      description: Gửi một trong hai trường target hoặc targetCorrect.
       properties:
         testId:
           type: string
@@ -550,6 +1360,8 @@ components:
         targetCorrect:
           type: integer
           minimum: 1
+        target:
+          $ref: '#/components/schemas/ScoreTarget'
         mode:
           type: string
           enum: [simulation, practice]
@@ -557,7 +1369,9 @@ components:
           type: integer
           nullable: true
           minimum: 1
-          maximum: 60
+          maximum: 120
+        selection:
+          $ref: '#/components/schemas/PracticeSelection'
     QuestionOption:
       type: object
       required: [id, label, text]
@@ -583,6 +1397,56 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/QuestionOption'
+        passage:
+          $ref: '#/components/schemas/ReadingPassage'
+        listening:
+          $ref: '#/components/schemas/ListeningClip'
+        questionType:
+          type: string
+          enum: [multiple-choice, true-false-not-given, matching-headings, completion, form-completion, matching, note-completion]
+        maxWords:
+          type: integer
+          minimum: 1
+          maximum: 5
+        part:
+          type: integer
+          minimum: 1
+          maximum: 7
+    ListeningClip:
+      type: object
+      required: [id, hasImage]
+      properties:
+        id: { type: string, format: uuid }
+        hasImage: { type: boolean }
+        title: { type: string }
+    ListeningTranscript:
+      type: object
+      required: [clipId, hasImage, questionOrders, lines]
+      properties:
+        clipId: { type: string, format: uuid }
+        hasImage: { type: boolean }
+        title: { type: string }
+        questionOrders:
+          type: array
+          items: { type: integer }
+        lines:
+          type: array
+          items: { type: string }
+    ReadingPassage:
+      type: object
+      required: [id, title, documents]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        documents:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            type: string
     SavedAnswer:
       type: object
       required: [questionId, answer]
@@ -606,6 +1470,12 @@ components:
           minimum: 0
         targetCorrect:
           type: integer
+          nullable: true
+        target:
+          $ref: '#/components/schemas/ScoreTarget'
+        scoring:
+          $ref: '#/components/schemas/ScoreReference'
+        sourceAttemptId: { type: string, format: uuid }
         startedAt:
           type: string
           format: date-time
@@ -638,7 +1508,8 @@ components:
           format: uuid
         answer:
           type: string
-          enum: [A, B, C, D]
+          description: Mã lựa chọn hoặc câu trả lời cho câu điền từ. Chuỗi rỗng xóa câu điền từ.
+          maxLength: 120
         clientMutationId:
           type: string
           format: uuid
@@ -674,7 +1545,7 @@ components:
             - $ref: '#/components/schemas/SavedAnswer'
     AttemptResult:
       type: object
-      required: [attemptId, status, correctCount, totalCount, targetCorrect, targetMet, awardedXp, submittedAt, test]
+      required: [attemptId, status, correctCount, totalCount, targetCorrect, targetMet, awardedXp, rewards, xpEligibility, submittedAt, test]
       properties:
         attemptId:
           type: string
@@ -688,22 +1559,63 @@ components:
           type: integer
         targetCorrect:
           type: integer
+          nullable: true
+        target:
+          $ref: '#/components/schemas/ScoreTarget'
+        scoring:
+          $ref: '#/components/schemas/ScoreReference'
+        sourceAttemptId: { type: string, format: uuid }
+        listening:
+          $ref: '#/components/schemas/SkillScore'
+        reading:
+          $ref: '#/components/schemas/SkillScore'
+        toeicTotalScore:
+          type: integer
         targetMet:
           type: boolean
         awardedXp:
           type: integer
+        rewards:
+          type: array
+          items: { $ref: '#/components/schemas/XpLine' }
+        xpEligibility: { type: string, enum: [eligible, insufficient-answers, too-fast], nullable: true }
         submittedAt:
           type: string
           format: date-time
         test:
           $ref: '#/components/schemas/PracticeTestSummary'
+        readingBand:
+          type: number
+          minimum: 0
+          maximum: 9
+          description: Band IELTS Reading ước tính cho bài 40 câu trong phạm vi bảng quy đổi.
+        listeningBand:
+          type: number
+          minimum: 0
+          maximum: 9
+          description: Band IELTS Listening ước tính cho bài 40 câu trong phạm vi bảng quy đổi.
+    AttemptReview:
+      type: object
+      required: [questions, mistakeCount]
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mistake'
+        mistakeCount: { type: integer }
+        activeRetryId: { type: string, format: uuid }
     Mistake:
       type: object
-      required: [questionId, order, prompt, selectedAnswer, correctAnswer, explanation, selectedText, correctText, vocabularyLemma, vocabularySaved]
+      required: [questionId, order, prompt, selectedAnswer, correctAnswer, explanation, selectedText, correctText, vocabularyLemma, vocabularySaved, isCorrect, options]
       properties:
         questionId:
           type: string
           format: uuid
+        isCorrect: { type: boolean }
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionOption'
         prompt:
           type: string
         order:
@@ -725,6 +1637,8 @@ components:
           nullable: true
         vocabularySaved:
           type: boolean
+        passage:
+          $ref: '#/components/schemas/ReadingPassage'
     SaveWordRequest:
       type: object
       required: [lemma, sourceAttemptId, sourceQuestionId, exam]
@@ -737,11 +1651,18 @@ components:
         sourceAttemptId:
           type: string
           format: uuid
+        sourceOccurrenceId: { type: string, format: uuid }
         exam:
           $ref: '#/components/schemas/ExamType'
+    SavedWordSourceKind:
+      type: string
+      enum: [mistakes, question, passage, transcript]
+    VocabularyQuizMode:
+      type: string
+      enum: [choose-meaning, choose-word, fill-blank, listen, rewrite]
     SavedWord:
       type: object
-      required: [id, lemma, exam, meaning, phonetic, context, sourceAttemptId, sourceQuestionId, sourceTitle, memoryStatus, dueAt, isDue]
+      required: [id, lemma, exam, meaning, phonetic, context, sourceAttemptId, sourceQuestionId, sourceTitle, memoryStatus, dueAt, isDue, fromMistake, correctCount, incorrectCount]
       properties:
         id:
           type: string
@@ -758,8 +1679,128 @@ components:
         sourceAttemptId: { type: string, format: uuid }
         sourceQuestionId: { type: string, format: uuid }
         sourceTitle: { type: string }
+        sourceKind: { $ref: '#/components/schemas/SavedWordSourceKind' }
+        sourceOccurrenceId: { type: string, format: uuid, nullable: true }
+        testVersionId: { type: string, format: uuid, nullable: true }
+        frequency: { type: integer, nullable: true }
+        definition: { type: string, nullable: true }
+        partOfSpeech: { type: string, nullable: true }
+        example: { type: string, nullable: true }
+        pronunciationUrl: { type: string, nullable: true }
         dueAt: { type: string, format: date-time }
         isDue: { type: boolean }
+        fromMistake: { type: boolean, description: Đã lưu từ một câu làm sai hoặc bỏ trống. }
+        correctCount: { type: integer, minimum: 0 }
+        incorrectCount: { type: integer, minimum: 0 }
+    VocabularySourceKind:
+      type: string
+      enum: [question, passage, transcript]
+    VocabularySetSummary:
+      type: object
+      required: [id, exam, title, description, revision, wordCount, publishedAt]
+      properties:
+        id: { type: string, format: uuid }
+        exam: { $ref: '#/components/schemas/ExamType' }
+        title: { type: string }
+        description: { type: string }
+        revision: { type: integer, minimum: 1 }
+        wordCount: { type: integer }
+        publishedAt: { type: string, format: date-time, nullable: true }
+    VocabularySetWord:
+      type: object
+      required: [occurrenceId, exam, lemma, meaning, phonetic, kind, context, frequency, testVersionId, versionNumber, sourceTitle]
+      properties:
+        occurrenceId: { type: string, format: uuid }
+        exam: { $ref: '#/components/schemas/ExamType' }
+        lemma: { type: string }
+        meaning: { type: string }
+        phonetic: { type: string }
+        definition: { type: string, nullable: true }
+        partOfSpeech: { type: string, nullable: true }
+        example: { type: string, nullable: true }
+        pronunciationUrl: { type: string, nullable: true }
+        kind: { $ref: '#/components/schemas/VocabularySourceKind' }
+        context: { type: string }
+        frequency: { type: integer }
+        testVersionId: { type: string, format: uuid }
+        versionNumber: { type: integer }
+        sourceTitle: { type: string }
+    VocabularySetDetail:
+      type: object
+      required: [set, words]
+      properties:
+        set: { $ref: '#/components/schemas/VocabularySetSummary' }
+        words:
+          type: array
+          items: { $ref: '#/components/schemas/VocabularySetWord' }
+    VocabularySetPage:
+      type: object
+      required: [items, page, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/VocabularySetSummary' }
+        page: { type: integer }
+        hasMore: { type: boolean }
+    VocabularySetSourcePage:
+      type: object
+      required: [items, page, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/VocabularySetWord' }
+        page: { type: integer }
+        hasMore: { type: boolean }
+    VocabularySetDraftRequest:
+      type: object
+      required: [revision, exam, title, occurrenceIds]
+      properties:
+        revision: { type: integer, minimum: 0 }
+        exam: { $ref: '#/components/schemas/ExamType' }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, maxLength: 400 }
+        occurrenceIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, format: uuid }
+    PublishVocabularySetRequest:
+      type: object
+      required: [revision]
+      properties:
+        revision: { type: integer, minimum: 1 }
+    AttemptVocabularyPage:
+      type: object
+      required: [items, page, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AttemptWordSource' }
+        page: { type: integer }
+        hasMore: { type: boolean }
+    AttemptWordSource:
+      type: object
+      required: [id, lemma, exam, meaning, phonetic, kind, context, frequency, segment, testVersionId, sourceQuestionId, sourceTitle, isSaved]
+      properties:
+        id: { type: string, format: uuid }
+        lemma: { type: string }
+        exam: { $ref: '#/components/schemas/ExamType' }
+        meaning: { type: string }
+        phonetic: { type: string }
+        definition: { type: string, nullable: true }
+        partOfSpeech: { type: string, nullable: true }
+        example: { type: string, nullable: true }
+        pronunciationUrl: { type: string, nullable: true }
+        kind: { $ref: '#/components/schemas/VocabularySourceKind' }
+        context: { type: string }
+        frequency: { type: integer, minimum: 1 }
+        segment: { type: integer, minimum: 1 }
+        testVersionId: { type: string, format: uuid }
+        sourceQuestionId: { type: string, format: uuid }
+        passageId: { type: string, format: uuid, nullable: true }
+        clipId: { type: string, format: uuid, nullable: true }
+        sourceTitle: { type: string }
+        isSaved: { type: boolean }
     CreateVocabularyQuiz:
       type: object
       required: [sessionId, exam, dueOnly]
@@ -767,22 +1808,30 @@ components:
         sessionId: { type: string, format: uuid }
         exam: { $ref: '#/components/schemas/ExamType' }
         dueOnly: { type: boolean }
+        mode: { $ref: '#/components/schemas/VocabularyQuizMode' }
+        source: { $ref: '#/components/schemas/SavedWordSourceKind' }
+        memoryStatus: { $ref: '#/components/schemas/MemoryStatus' }
+        reviewMistakes: { type: boolean }
     VocabularyQuiz:
       type: object
-      required: [id, exercises]
+      required: [id, exam, mode, exercises]
       properties:
         id: { type: string, format: uuid }
+        exam: { $ref: '#/components/schemas/ExamType' }
+        mode: { $ref: '#/components/schemas/VocabularyQuizMode' }
         exercises:
           type: array
           items:
             type: object
-            required: [exerciseId, wordId, lemma, phonetic, options, result]
+            required: [exerciseId, wordId, lemma, phonetic, options, prompt, audioUrl, result]
             properties:
               exerciseId: { type: string, format: uuid }
               wordId: { type: string, format: uuid }
-              lemma: { type: string }
-              phonetic: { type: string }
+              lemma: { type: string, nullable: true }
+              phonetic: { type: string, nullable: true }
               options: { type: array, items: { type: string } }
+              prompt: { type: string, nullable: true }
+              audioUrl: { type: string, nullable: true }
               result:
                 nullable: true
                 allOf:
@@ -799,9 +1848,15 @@ components:
           format: uuid
         answer:
           type: string
+    XpLine:
+      type: object
+      required: [kind, xp]
+      properties:
+        kind: { type: string }
+        xp: { type: integer, minimum: 1 }
     VocabularyAnswerResult:
       type: object
-      required: [correct, answer, correctAnswer, newMemoryStatus, dueAt, awardedXp]
+      required: [correct, answer, correctAnswer, newMemoryStatus, dueAt, awardedXp, rewards]
       properties:
         correct:
           type: boolean
@@ -809,12 +1864,62 @@ components:
           $ref: '#/components/schemas/MemoryStatus'
         awardedXp:
           type: integer
+        rewards:
+          type: array
+          items: { $ref: '#/components/schemas/XpLine' }
         answer: { type: string }
         correctAnswer: { type: string }
         dueAt: { type: string, format: date-time }
+    LearnerProfile:
+      type: object
+      required: [displayName]
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 60 }
+    LearningGoal:
+      type: object
+      required: [exam, target, deadline]
+      properties:
+        exam: { $ref: '#/components/schemas/ExamType' }
+        target: { type: number, description: Mục tiêu điểm TOEIC hoặc band IELTS theo kỳ thi. }
+        deadline: { type: string, format: date }
+    UpdateLearningGoalsRequest:
+      type: object
+      required: [goals]
+      properties:
+        goals:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items: { $ref: '#/components/schemas/LearningGoal' }
+    LearningGoals:
+      type: object
+      required: [today, goals]
+      properties:
+        today: { type: string, format: date }
+        goals:
+          type: array
+          items: { $ref: '#/components/schemas/LearningGoal' }
+    ProgressBestScores:
+      type: object
+      required: [toeicTotal, toeicListening, toeicReading, ieltsReading, ieltsListening]
+      properties:
+        toeicTotal: { type: integer, nullable: true }
+        toeicListening: { type: integer, nullable: true }
+        toeicReading: { type: integer, nullable: true }
+        ieltsReading: { type: number, nullable: true }
+        ieltsListening: { type: number, nullable: true }
+    GoalProgress:
+      type: object
+      required: [exam, target, deadline, best, status]
+      properties:
+        exam: { $ref: '#/components/schemas/ExamType' }
+        target: { type: number }
+        deadline: { type: string, format: date }
+        best: { type: number, nullable: true }
+        status: { type: string, enum: [active, achieved, expired] }
     ProgressSummary:
       type: object
-      required: [completedAttempts, savedWords, masteredWords, totalXp]
+      required: [completedAttempts, savedWords, masteredWords, totalXp, targetsMet, personalRecords, streakDays, weeklyXp, weeklyActivities, today, bestScores, goals, lumi]
       properties:
         completedAttempts:
           type: integer
@@ -824,6 +1929,144 @@ components:
           type: integer
         totalXp:
           type: integer
+        targetsMet: { type: integer }
+        personalRecords: { type: integer }
+        streakDays: { type: integer }
+        weeklyXp: { type: integer }
+        weeklyActivities: { type: integer }
+        today: { type: string, format: date }
+        bestScores: { $ref: '#/components/schemas/ProgressBestScores' }
+        goals:
+          type: array
+          items: { $ref: '#/components/schemas/GoalProgress' }
+        lumi: { $ref: '#/components/schemas/LumiSummary' }
+    LumiStats:
+      type: object
+      required: [xp, masteredWords, targetsMet, personalRecords]
+      properties:
+        xp: { type: integer, minimum: 0 }
+        masteredWords: { type: integer, minimum: 0 }
+        targetsMet: { type: integer, minimum: 0 }
+        personalRecords: { type: integer, minimum: 0 }
+    LumiStage:
+      type: object
+      required: [level, name, requirements]
+      properties:
+        level: { type: integer, minimum: 1, maximum: 5 }
+        name: { type: string }
+        requirements: { $ref: '#/components/schemas/LumiStats' }
+    LumiItem:
+      type: object
+      required: [key, name, icon, requirements]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        icon: { type: string }
+        requirements: { $ref: '#/components/schemas/LumiStats' }
+    LumiSummary:
+      type: object
+      required: [stage, nextStage, equippedItem]
+      properties:
+        stage: { $ref: '#/components/schemas/LumiStage' }
+        nextStage:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/LumiStage'
+        equippedItem:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/LumiItem'
+    LumiState:
+      type: object
+      required: [summary, stats, stages, wardrobe]
+      properties:
+        summary: { $ref: '#/components/schemas/LumiSummary' }
+        stats: { $ref: '#/components/schemas/LumiStats' }
+        stages:
+          type: array
+          items: { $ref: '#/components/schemas/LumiStage' }
+        wardrobe:
+          type: array
+          items:
+            type: object
+            required: [item, unlocked]
+            properties:
+              item: { $ref: '#/components/schemas/LumiItem' }
+              unlocked: { type: boolean }
+    LeaderboardMetric:
+      type: string
+      enum: [xp, toeic, ielts, targets, mastered, improvement]
+    LeaderboardPeriod:
+      type: string
+      enum: [current, last, all-time]
+    LeaderboardCategory:
+      type: string
+      enum: [toeic-full, toeic-listening, toeic-reading, ielts-academic-reading, ielts-general-reading, ielts-listening]
+    LeaderboardEntry:
+      type: object
+      required: [rank, displayName, score, isYou]
+      properties:
+        rank: { type: integer, minimum: 1 }
+        displayName: { type: string }
+        score: { type: number }
+        isYou: { type: boolean }
+    LeaderboardPage:
+      type: object
+      required: [metric, period, category, window, page, pageSize, total, items, podium, viewer, viewerPage]
+      properties:
+        metric: { $ref: '#/components/schemas/LeaderboardMetric' }
+        period: { $ref: '#/components/schemas/LeaderboardPeriod' }
+        category:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/LeaderboardCategory'
+        window:
+          type: object
+          required: [startsOn, endsBefore]
+          properties:
+            startsOn: { type: string, format: date, nullable: true }
+            endsBefore: { type: string, format: date, nullable: true }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/LeaderboardEntry' }
+        podium:
+          type: array
+          items: { $ref: '#/components/schemas/LeaderboardEntry' }
+        viewer:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/LeaderboardEntry'
+        viewerPage: { type: integer, nullable: true }
+    HomeProgress:
+      type: object
+      required: [summary, dueWords, activeAttempts, weeklyXpRank]
+      properties:
+        summary: { $ref: '#/components/schemas/ProgressSummary' }
+        dueWords: { type: integer }
+        weeklyXpRank: { type: integer, nullable: true }
+        activeAttempts:
+          type: array
+          items: { $ref: '#/components/schemas/HomeAttempt' }
+    HomeAttempt:
+      type: object
+      required: [id, title, exam, part, skill, selection, expiresAt, answeredQuestions, totalQuestions, isRetry]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        exam: { $ref: '#/components/schemas/ExamType' }
+        part: { type: integer }
+        skill: { type: string, nullable: true }
+        selection:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PracticeSelection'
+        expiresAt: { type: string, format: date-time, nullable: true }
+        answeredQuestions: { type: integer }
+        totalQuestions: { type: integer }
+        isRetry: { type: boolean }
     ProgressPage:
       type: object
       required: [page, hasMore, items]
@@ -834,11 +2077,12 @@ components:
           type: array
           items:
             type: object
-            required: [id, kind, title, occurredAt, correct, total, xp]
+            required: [id, kind, title, exam, occurredAt, correct, total, xp]
             properties:
               id: { type: string, format: uuid }
               kind: { type: string, enum: [attempt, vocabulary] }
               title: { type: string }
+              exam: { $ref: '#/components/schemas/ExamType' }
               occurredAt: { type: string, format: date-time }
               correct: { type: integer }
               total: { type: integer }

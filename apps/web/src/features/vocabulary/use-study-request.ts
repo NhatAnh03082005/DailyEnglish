@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 type ResponseData<T> = { status: number; data: T };
 type Result<T> = { data: T } | { error: string };
 
-export function useStudyRequest<T>(request: (options: RequestInit) => Promise<ResponseData<unknown>>, success: number) {
+export function useStudyRequest<T>(request: (options: RequestInit) => Promise<ResponseData<unknown>>, success: number, enabled = true) {
   const router = useRouter();
   const [retry, setRetry] = useState(0);
   const [reply, setReply] = useState<{ request: typeof request; retry: number; result: Result<T> }>();
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
     function finish(result: Result<T>) {
@@ -24,7 +25,7 @@ export function useStudyRequest<T>(request: (options: RequestInit) => Promise<Re
       else finish({ error: "Chưa tải được dữ liệu. Vui lòng thử lại." });
     }).catch(() => finish({ error: "Chưa kết nối được máy chủ. Vui lòng thử lại." }));
     return () => controller.abort();
-  }, [request, retry, router, success]);
+  }, [enabled, request, retry, router, success]);
 
   const result = reply?.request === request && reply.retry === retry ? reply.result : undefined;
   return {

@@ -20,3 +20,41 @@
 .shop-item strong { display: block; font-size: 12px; }
 .shop-item small { color: var(--muted); font-size: 10px; }
 .shop-item.locked { background: #f7f8fa; color: #939baa; }
+
+.lumi-portrait { display: grid; place-items: center; position: relative; }
+.lumi-portrait svg { display: block; }
+.lumi-accessory { position: absolute; right: 8%; bottom: 12%; display: grid; place-items: center; width: 2.3em; height: 2.3em; border-radius: 35%; background: #fff; box-shadow: var(--shadow-md); font-size: 24px; font-style: normal; }
+.lumi-page .pet-room { min-height: 300px; }
+.lumi-page .pet-room::before { max-width: 100%; }
+.lumi-page .pet-stage-card { min-height: 0; }
+.lumi-page .evolution { padding: 0; list-style: none; }
+.lumi-page .evo-dot { font-size: 14px; font-weight: 700; }
+.lumi-page .evo-stage { min-width: 0; }
+.lumi-stage-grid { margin-bottom: 24px; }
+.lumi-page #lumi-closet { scroll-margin-top: calc(var(--header-h) + 20px); }
+.lumi-page #lumi-closet .section-title { flex-wrap: wrap; margin-bottom: 18px; }
+.lumi-page .item-shop { grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); }
+.lumi-page .shop-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.lumi-page .shop-item strong { font-size: 15px; }
+.lumi-page .shop-item small { font-size: 13px; line-height: 1.45; }
+.lumi-page .shop-item .text-link { margin-top: auto; min-height: 30px; }
+.lumi-page .lumi-equipped { border-color: var(--violet); background: #f8f5ff; }
+.lumi-metrics dl { display: grid; gap: 14px; margin-top: 20px; }
+.lumi-metrics dl > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.lumi-metrics dd { margin: 0; font-weight: 800; }
+.lumi-metrics dd span { font-weight: 400; color: var(--muted); }
+.lumi-metrics progress { grid-column: 1 / -1; width: 100%; height: 8px; accent-color: var(--violet); }
+.lumi-profile-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px 20px; }
+.lumi-profile-card svg { width: 80px; height: 80px; }
+.lumi-profile-card .lumi-accessory { font-size: 13px; right: 0; bottom: 4%; }
+.lumi-profile-card h2 { margin: 0; font-size: 20px; }
+.lumi-profile-card p { margin: 4px 0 0; color: var(--muted); }
+.home-lumi-card { position: absolute; z-index: 4; left: 10%; right: 10%; bottom: 2%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border: 1px solid white; border-radius: 17px; background: rgba(255,255,255,.92); box-shadow: var(--shadow-md); }
+.home-lumi-card small { display: block; margin-top: 4px; color: var(--muted); }
+@media (max-width: 600px) {
+  .lumi-stage-grid { grid-template-columns: 1fr; }
+  .lumi-page .pet-room svg { width: min(235px, 100%); height: auto; }
+  .lumi-profile-card { grid-template-columns: auto minmax(0, 1fr); }
+  .lumi-profile-card .btn { grid-column: 2; justify-self: start; }
+  .home-lumi-card { left: 0; right: 0; padding: 12px; }
+}

@@ -30,6 +30,7 @@ internal static class AuthEndpoints
         mutations.MapPost("/login", Login).WithName("login")
             .Produces<SessionResponse>().Produces<AuthError>(400).Produces<AuthError>(401).Produces<AuthError>(403);
         mutations.MapPost("/logout", Logout).WithName("logout").Produces(204).Produces<AuthError>(403);
+        mutations.MapPasswords();
 
         auth.MapGet("/session", ReadSession).WithName("getSession").RequireAuthorization()
             .Produces<SessionResponse>().Produces<AuthError>(401);
@@ -78,22 +79,28 @@ internal static class AuthEndpoints
     }
 
     private static async Task<IResult> Login(
-        LoginRequest input, HttpContext context, UserManager<ApplicationUser> users,
+        LoginRequest input, HttpContext context, CatalogDbContext database, UserManager<ApplicationUser> users,
         SignInManager<ApplicationUser> signIn, Sessions sessions, CancellationToken cancellationToken)
     {
         var email = input.Email?.Trim();
         if (!ValidCredentials(email, input.Password))
             return Error(context, 400, "invalid_credentials_format", "Nhập email hợp lệ và mật khẩu từ 8 đến 128 ký tự.");
 
-        var user = await users.FindByEmailAsync(email!);
-        if (user is null || !(await signIn.CheckPasswordSignInAsync(user, input.Password!, lockoutOnFailure: true)).Succeeded)
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var user = await AccountLock.ByEmail(database, users.NormalizeEmail(email), cancellationToken);
+        if (user is null) return Error(context, 401, "invalid_credentials", "Email hoặc mật khẩu không đúng, hoặc tài khoản tạm bị khóa.");
+        if (!(await signIn.CheckPasswordSignInAsync(user, input.Password!, lockoutOnFailure: true)).Succeeded)
+        {
+            await transaction.CommitAsync(cancellationToken);
             return Error(context, 401, "invalid_credentials", "Email hoặc mật khẩu không đúng, hoặc tài khoản tạm bị khóa.");
+        }
 
         var roles = await users.GetRolesAsync(user);
         var role = roles.Contains(AuthRoles.Admin) ? AuthRoles.Admin : roles.Contains(AuthRoles.Learner) ? AuthRoles.Learner : null;
         if (role is null) return Error(context, 403, "forbidden", "Tài khoản chưa được cấp quyền.");
 
         var ticket = await sessions.CreateAsync(user.Id, input.Remember, ReadCookie(context), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         sessions.SetCookie(context, ticket);
         return TypedResults.Ok(new SessionResponse(user.Id, user.DisplayName, role));
     }
@@ -109,12 +116,13 @@ internal static class AuthEndpoints
         Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!), user.Identity!.Name!,
         user.IsInRole(AuthRoles.Admin) ? AuthRoles.Admin : AuthRoles.Learner);
 
-    private static bool ValidCredentials(string? email, string? password) =>
-        email is { Length: > 0 and <= 254 } && new EmailAddressAttribute().IsValid(email)
-        && password is { Length: >= 8 and <= 128 };
+    private static bool ValidCredentials(string? email, string? password) => ValidEmail(email) && ValidPassword(password);
 
-    private static string? ReadCookie(HttpContext context) => context.Request.Cookies[Sessions.CookieName];
+    internal static bool ValidEmail(string? email) => email is { Length: > 0 and <= 254 } && new EmailAddressAttribute().IsValid(email);
+    internal static bool ValidPassword(string? password) => password is { Length: >= 8 and <= 128 };
 
-    private static IResult Error(HttpContext context, int status, string code, string message) =>
+    internal static string? ReadCookie(HttpContext context) => context.Request.Cookies[Sessions.CookieName];
+
+    internal static IResult Error(HttpContext context, int status, string code, string message) =>
         TypedResults.Json(new AuthError(code, message, context.TraceIdentifier), statusCode: status);
 }

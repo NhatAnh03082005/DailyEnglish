@@ -1,9 +1,11 @@
+import Link from "next/link";
+import { backendAuthEnabled } from "@/shared/auth/config";
 import { routes } from "@/shared/lib/routes";
 
 import { loginAction } from "./actions";
 import styles from "./Auth.module.css";
-import { PasswordField } from "./AuthControls";
-import { AuthEmailField, AuthForm, type AuthScreenProps } from "./AuthForm";
+import { AuthEmailField, PasswordField } from "./AuthControls";
+import { AuthForm, type AuthScreenProps } from "./AuthForm";
 
 export function LoginScreen(props: AuthScreenProps) {
   return (
@@ -20,10 +22,14 @@ export function LoginScreen(props: AuthScreenProps) {
     >
       <AuthEmailField />
       <PasswordField register={false} />
-      <label className={styles.remember}>
-        <input defaultChecked name="remember" type="checkbox" />
-        Duy trì đăng nhập
-      </label>
+      <div className={styles.formOptions}>
+        <label className={styles.remember}>
+          <input defaultChecked name="remember" type="checkbox" />
+          Duy trì đăng nhập
+        </label>
+        {backendAuthEnabled && <Link className={styles.recoveryLink} href={props.returnTo === routes.app ? routes.forgotPassword :
+          `${routes.forgotPassword}?returnTo=${encodeURIComponent(props.returnTo)}`}>Quên mật khẩu?</Link>}
+      </div>
     </AuthForm>
   );
 }

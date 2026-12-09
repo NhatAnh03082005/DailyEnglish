@@ -29,7 +29,8 @@ async function learner() {
 await request("/practice-tests?exam=toeic&part=5", 401);
 const cookie = await learner();
 const other = await learner();
-const catalog = () => request("/practice-tests?exam=toeic&part=5", 200, { cookie }).then(r => r.json());
+const catalog = () => request("/practice-tests?exam=toeic&part=5", 200, { cookie }).then(r => r.json())
+  .then(tests => tests.filter(test => test.title === "TOEIC Part 5 · Office Operations"));
 const [test] = await catalog();
 assert.equal(test.status, "new");
 assert.equal(test.questionCount, 5);
@@ -82,7 +83,8 @@ for (const result of repeated) assert.deepEqual(result, verified);
 assert.equal(verified.totalCount, 5);
 assert.equal(verified.correctCount, 1);
 assert.equal(verified.targetMet, verified.correctCount >= 1);
-assert.equal(verified.awardedXp, verified.targetMet ? 50 : 20);
+assert.equal(verified.awardedXp, 0);
+assert.equal(verified.xpEligibility, "insufficient-answers");
 assert.equal((await save(mutation(first.id, "A", 3), 409)).code, "attempt_locked");
 const mistakes = await request(base + "/mistakes", 200, { cookie }).then(r => r.json());
 assert.equal(mistakes.length, verified.totalCount - verified.correctCount);
@@ -97,10 +99,14 @@ const secondResult = await request(`/attempts/${retry.id}/submit`, 200, { cookie
 assert.equal(secondResult.awardedXp, 0);
 
 if (process.argv.includes("--docker-expiry")) {
-  assert.equal(origin, "http://localhost:3000", "Docker expiry checks use the default local stack");
+  const project = process.env.DAILYENGLISH_TEST_COMPOSE_PROJECT;
+  const compose = ["compose", ...(project ? ["-p", project] : [])];
+  const listen = execFileSync("docker", [...compose, "port", "web", "3000"], { encoding: "utf8" }).trim();
+  assert.equal(listen, `127.0.0.1:${new URL(origin).port}`);
+  assert.equal(new URL(origin).hostname, "localhost");
   const expiring = await request("/attempts", 201, { cookie, body: { ...setup, mode: "simulation" } }).then(r => r.json());
   assert.match(expiring.id, /^[0-9a-f-]{36}$/i);
-  const adjusted = execFileSync("docker", ["compose", "exec", "-T", "db", "psql", "-qAt", "-v", "ON_ERROR_STOP=1",
+  const adjusted = execFileSync("docker", [...compose, "exec", "-T", "db", "psql", "-qAt", "-v", "ON_ERROR_STOP=1",
     "-U", "dailyenglish_local", "-d", "dailyenglish_dev", "-c", `UPDATE practice_attempts SET "ExpiresAt" = clock_timestamp()
     WHERE "Id" = '${expiring.id}' AND "SubmittedAt" IS NULL RETURNING 1;`], { encoding: "utf8" });
   assert.equal(adjusted.trim(), "1");

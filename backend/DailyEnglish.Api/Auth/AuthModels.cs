@@ -4,7 +4,7 @@ namespace DailyEnglish.Api.Auth;
 
 public sealed class ApplicationUser : IdentityUser<Guid>
 {
-    public required string DisplayName { get; init; }
+    public required string DisplayName { get; set; }
 }
 
 internal sealed class UserSession

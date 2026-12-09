@@ -1,0 +1,95 @@
+[
+  {
+    "clipId": "8c18b0d0-1537-4975-9ef8-900000000021",
+    "title": "Community workshop registration",
+    "lines": [
+      {"speaker":"Speaker 1","text":"Hello. I’d like to book a place on the beginner ceramics workshop. My surname is Foster. That's F O S T E R."},
+      {"speaker":"Speaker 2","text":"Certainly. Shall I record twenty eight Mill Street as your address? Your enquiry form had eighteen."},
+      {"speaker":"Speaker 1","text":"Yes, twenty eight is right. And the best day for me is Saturday, if there's room. I can't attend on Friday."},
+      {"speaker":"Speaker 2","text":"Saturday still has places. It starts at ten fifteen. The session after lunch is for returning students. We meet in Studio Three. That's at the back of the building, past the reception desk."},
+      {"speaker":"Speaker 1","text":"Do I pay the thirty pound fee when I get there?"},
+      {"speaker":"Speaker 2","text":"Yes. We supply all the clay, but please bring an apron. For the emergency contact, who should we call?"},
+      {"speaker":"Speaker 1","text":"My sister, Nina. She's the easiest person to reach in the morning."},
+      {"speaker":"Speaker 2","text":"I'll send your confirmation by email today. If you're coming by bus, get off at the stop called Library. The Market stop is on the other side of town."}
+    ],
+    "questions": [
+      {"type":"form-completion","prompt":"Registration — surname: _____.","accepted":["Foster"],"explanation":"Người gọi đánh vần họ Foster.","maxWords":1},
+      {"type":"form-completion","prompt":"Address — house number on Mill Street: _____.","accepted":["28","twenty-eight","twenty eight"],"explanation":"Người gọi xác nhận số nhà 28.","maxWords":2},
+      {"type":"form-completion","prompt":"Preferred workshop day: _____.","accepted":["Saturday"],"explanation":"Lịch được chọn là thứ Bảy.","maxWords":1},
+      {"type":"form-completion","prompt":"Workshop start time: _____.","accepted":["10:15","10.15","ten fifteen"],"explanation":"Lớp bắt đầu lúc 10 giờ 15.","maxWords":2},
+      {"type":"form-completion","prompt":"Studio number: _____.","accepted":["3","three"],"explanation":"Lớp học ở Studio Three.","maxWords":1},
+      {"type":"form-completion","prompt":"Workshop fee in pounds: _____.","accepted":["30","thirty"],"explanation":"Học phí là 30 bảng.","maxWords":1},
+      {"type":"form-completion","prompt":"Item the participant should bring: _____.","accepted":["apron"],"explanation":"Người hướng dẫn yêu cầu mang tạp dề.","maxWords":1},
+      {"type":"form-completion","prompt":"Emergency contact — first name: _____.","accepted":["Nina"],"explanation":"Chị/em gái Nina là người liên hệ.","maxWords":1},
+      {"type":"form-completion","prompt":"Method of sending the confirmation: _____.","accepted":["email"],"explanation":"Xác nhận được gửi bằng email.","maxWords":1},
+      {"type":"form-completion","prompt":"Recommended bus stop: _____.","accepted":["Library"],"explanation":"Xuống xe ở trạm Library.","maxWords":1}
+    ]
+  },
+  {
+    "clipId": "8c18b0d0-1537-4975-9ef8-900000000022",
+    "title": "Welcome to the riverside gardens",
+    "lines": [
+      {"text":"Welcome to the riverside gardens. Today’s guided walk starts at the east gate, rather than here by the car park. It will take about forty minutes. The route is short, so we can spend some time at each stop. Our first stop will be the greenhouse, where we’ll see seedlings before they are moved outside. Please leave large bags in the lockers beside reception. There’s no charge for a locker, but you will need a key from the desk."},
+      {"text":"If you’re bringing a dog, keep it on a lead. Children can collect a free activity sheet at the information desk. The café is serving lunch from eleven thirty. It is on the second floor of the visitor centre, with a lift beside the stairs."},
+      {"text":"We expect a shower around noon. If rain starts during the walk, we’ll move the last talk to the covered pavilion. The photographer travelling with us will take pictures of plants, not visitors. After the tour, you can buy seeds in the shop. The flower display is open to visitors, but the plants in the display are not for sale."}
+    ],
+    "questions": [
+      {"type":"multiple-choice","prompt":"Where does the walk start?","options":["At the car park","At the east gate","At the café"],"correct":"B","explanation":"Chuyến đi bắt đầu tại cổng phía Đông."},
+      {"type":"multiple-choice","prompt":"How long will the guided walk take?","options":["About forty minutes","About one hour","About twenty minutes"],"correct":"A","explanation":"Hướng dẫn viên dự kiến khoảng 40 phút."},
+      {"type":"multiple-choice","prompt":"What is the first stop?","options":["The flower display","The visitor centre","The greenhouse"],"correct":"C","explanation":"Điểm đầu tiên là nhà kính."},
+      {"type":"multiple-choice","prompt":"Where should visitors leave large bags?","options":["Beside the east gate","In lockers by reception","At the café"],"correct":"B","explanation":"Tủ gửi đồ lớn ở cạnh quầy tiếp tân."},
+      {"type":"multiple-choice","prompt":"What must visitors with dogs do?","options":["Keep them on a lead","Leave them at the gate","Register them in advance"],"correct":"A","explanation":"Khách cần dắt chó bằng dây."},
+      {"type":"multiple-choice","prompt":"What can children collect for free?","options":["A pack of seeds","A drink","An activity sheet"],"correct":"C","explanation":"Trẻ em có thể nhận phiếu hoạt động miễn phí."},
+      {"type":"multiple-choice","prompt":"When does the café start serving lunch?","options":["Eleven thirty","Twelve thirty","Ten thirty"],"correct":"A","explanation":"Café phục vụ bữa trưa từ 11:30."},
+      {"type":"multiple-choice","prompt":"Where will the last talk take place if it rains?","options":["In the greenhouse","At the information desk","In the covered pavilion"],"correct":"C","explanation":"Nếu trời mưa, bài nói cuối được chuyển vào nhà có mái che."},
+      {"type":"multiple-choice","prompt":"What will the photographer take pictures of?","options":["Visitors","Plants","The river"],"correct":"B","explanation":"Nhiếp ảnh gia chụp cây."},
+      {"type":"multiple-choice","prompt":"What will visitors be able to buy after the tour?","options":["A guided-walk leaflet","Plants from the flower display","Seeds"],"correct":"C","explanation":"Cửa hàng bán hạt giống."}
+    ]
+  },
+  {
+    "clipId": "8c18b0d0-1537-4975-9ef8-900000000023",
+    "title": "Planning a campus sound survey",
+    "lines": [
+      {"speaker":"Speaker 1","text":"For our campus sound survey, we need to agree who does what. Maya knows the recording kits, so she’ll check and prepare the equipment. Owen offered to write things down on site, so he’ll take the field notes."},
+      {"speaker":"Speaker 2","text":"Right. Leo will interview the people who agree to take part. Hana already knows which locations need written approval, so she can check permissions. Priya has access to the research drive and will upload the recordings. We’ll make the poster together after analysing the data."},
+      {"speaker":"Speaker 1","text":"I wanted to start at the sports hall, but it won’t be open early. Let’s begin at the library entrance and include the hall in the afternoon. At each point, record continuously for five minutes, then you can move to the next location."},
+      {"speaker":"Speaker 2","text":"Good. We should write down the weather along with each measurement. Wind and rain can affect the sound we record, so we’ll need those notes during analysis."},
+      {"speaker":"Speaker 1","text":"When we label the files, use the site code and the recording time. We should leave people’s names out of the file names."},
+      {"speaker":"Speaker 2","text":"Finally, let’s share the first results at Thursday’s seminar. If we need extra recordings, we can collect them in the following week."}
+    ],
+    "questions": [
+      {"type":"matching","prompt":"Maya: Which task is assigned to her?","options":["Prepare the equipment","Take field notes","Interview participants","Check permissions","Upload the recordings","Design the poster"],"correct":"A","explanation":"Maya chuẩn bị thiết bị ghi âm."},
+      {"type":"matching","prompt":"Owen: Which task is assigned to him?","options":["Prepare the equipment","Take field notes","Interview participants","Check permissions","Upload the recordings","Design the poster"],"correct":"B","explanation":"Owen ghi chép tại hiện trường."},
+      {"type":"matching","prompt":"Leo: Which task is assigned to him?","options":["Prepare the equipment","Take field notes","Interview participants","Check permissions","Upload the recordings","Design the poster"],"correct":"C","explanation":"Leo phỏng vấn người tham gia."},
+      {"type":"matching","prompt":"Hana: Which task is assigned to her?","options":["Prepare the equipment","Take field notes","Interview participants","Check permissions","Upload the recordings","Design the poster"],"correct":"D","explanation":"Hana kiểm tra các giấy phép cần thiết."},
+      {"type":"matching","prompt":"Priya: Which task is assigned to her?","options":["Prepare the equipment","Take field notes","Interview participants","Check permissions","Upload the recordings","Design the poster"],"correct":"E","explanation":"Priya tải các bản ghi lên thư mục nghiên cứu."},
+      {"type":"multiple-choice","prompt":"Where will the group start collecting data?","options":["At the sports hall","At the library entrance","At the student café"],"correct":"B","explanation":"Nhóm bắt đầu ở lối vào thư viện."},
+      {"type":"multiple-choice","prompt":"How long should they record at each point?","options":["Three minutes","Ten minutes","Five minutes"],"correct":"C","explanation":"Mỗi điểm ghi âm liên tục năm phút."},
+      {"type":"multiple-choice","prompt":"What additional information should go with each measurement?","options":["The weather","The equipment price","The interviewee’s course"],"correct":"A","explanation":"Mỗi phép đo cần ghi điều kiện thời tiết."},
+      {"type":"multiple-choice","prompt":"What must the team omit from the file names?","options":["The site code","People’s names","The recording time"],"correct":"B","explanation":"Không đưa tên cá nhân vào tên tệp."},
+      {"type":"multiple-choice","prompt":"When will they first share the results?","options":["At Thursday’s seminar","At Friday’s meeting","At the poster session"],"correct":"A","explanation":"Nhóm chia sẻ kết quả lần đầu trong buổi seminar thứ Năm."}
+    ]
+  },
+  {
+    "clipId": "8c18b0d0-1537-4975-9ef8-900000000024",
+    "title": "How urban ponds support insects",
+    "lines": [
+      {"text":"Today's lecture looks at insect life in small urban ponds. Our research team studied twelve ponds in public parks. We chose sites of roughly the same size but with different amounts of shade. The survey began in April when there were already insects at the warmer sites."},
+      {"text":"At each site a researcher took a water sample and then measured the water temperature. The instruments were checked each morning in the laboratory. Instead of sampling only in the deepest part, the team worked mainly around the edge, where shallow water is easier to access and many insects feed."},
+      {"text":"One result was surprising. Ponds with mixed vegetation supported more kinds of insects than ponds where only reeds grew. The commonest insects were flies, followed by several kinds of beetles. This doesn't mean that adding one new plant will automatically increase diversity. What seems to matter is the range of shelters and food sources."},
+      {"text":"To test a practical recommendation, park teams introduced small floating islands at three of the ponds. The islands were made of coconut fibre, a material that holds plant roots. Researchers returned in September to see whether the new plants had become established. Their next step will be to compare the ponds in winter."}
+    ],
+    "questions": [
+      {"type":"note-completion","prompt":"Number of public park ponds studied: _____.","accepted":["12","twelve"],"explanation":"Nhóm theo dõi 12 ao.","maxWords":1},
+      {"type":"note-completion","prompt":"Ponds had similar sizes but different amounts of _____.","accepted":["shade"],"explanation":"Các ao khác nhau về độ che bóng.","maxWords":1},
+      {"type":"note-completion","prompt":"The survey began in _____.","accepted":["April"],"explanation":"Khảo sát bắt đầu tháng Tư.","maxWords":1},
+      {"type":"note-completion","prompt":"After taking a sample, the team measured water _____.","accepted":["temperature"],"explanation":"Nhóm đo nhiệt độ nước sau khi lấy mẫu.","maxWords":1},
+      {"type":"note-completion","prompt":"Researchers sampled mainly around the _____ of each pond.","accepted":["edge"],"explanation":"Nhóm lấy mẫu chủ yếu ở mép ao.","maxWords":1},
+      {"type":"note-completion","prompt":"Ponds with mixed _____ supported more kinds of insects.","accepted":["vegetation"],"explanation":"Thảm thực vật đa dạng gắn với đa dạng côn trùng.","maxWords":1},
+      {"type":"note-completion","prompt":"The most common insects recorded were _____.","accepted":["flies"],"explanation":"Ruồi là nhóm phổ biến nhất.","maxWords":1},
+      {"type":"note-completion","prompt":"The park teams added floating _____ at three sites.","accepted":["islands"],"explanation":"Nhóm thêm các đảo nổi ở ba ao.","maxWords":1},
+      {"type":"note-completion","prompt":"The islands were made of coconut _____.","accepted":["fibre","fiber"],"explanation":"Đảo làm từ xơ dừa; cả hai cách viết đều được chấp nhận.","maxWords":1},
+      {"type":"note-completion","prompt":"The researchers returned to the ponds in _____.","accepted":["September"],"explanation":"Nhóm quay lại vào tháng Chín.","maxWords":1}
+    ]
+  }
+]

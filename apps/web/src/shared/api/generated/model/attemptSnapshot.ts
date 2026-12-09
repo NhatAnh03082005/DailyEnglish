@@ -10,13 +10,19 @@ import type { AttemptStatus } from './attemptStatus';
 import type { PracticeTestSummary } from './practiceTestSummary';
 import type { Question } from './question';
 import type { SavedAnswer } from './savedAnswer';
+import type { ScoreReference } from './scoreReference';
+import type { ScoreTarget } from './scoreTarget';
 
 export interface AttemptSnapshot {
   id: string;
   status: AttemptStatus;
   /** @minimum 0 */
   revision: number;
-  targetCorrect: number;
+  /** @nullable */
+  targetCorrect: number | null;
+  target?: ScoreTarget;
+  scoring?: ScoreReference;
+  sourceAttemptId?: string;
   startedAt: string;
   /** @nullable */
   expiresAt: string | null;

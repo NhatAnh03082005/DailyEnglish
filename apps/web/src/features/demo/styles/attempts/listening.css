@@ -7,4 +7,13 @@
 .waveform { height: 36px; display: flex; align-items: center; gap: 3px; flex: 1; }
 .waveform i { width: 3px; background: #6f7e99; border-radius: 3px; }
 .waveform i.played { background: #70a2ff; }
+.listening-media { min-width: 0; }
+.listening-media audio { width: 100%; display: block; }
+.listening-media .audio-card h3 { margin: 0 0 12px; }
+.listening-media .audio-card p { margin: 10px 0 0; }
+.listening-media img { width: 100%; height: auto; display: block; border-radius: var(--radius); }
+.listening-review { margin-top: 20px; }
+.listening-review details + details { margin-top: 12px; }
+.listening-review summary { margin-bottom: 12px; cursor: pointer; }
+.listening-review .listening-media { max-width: 560px; }
 

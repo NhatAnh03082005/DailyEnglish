@@ -6,7 +6,12 @@
  * OpenAPI spec version: 0.4.0
  */
 import type { ExamType } from './examType';
+import type { PracticeSelection } from './practiceSelection';
+import type { PracticeSource } from './practiceSource';
+import type { PracticeTestSummarySkill } from './practiceTestSummarySkill';
 import type { PracticeTestSummaryStatus } from './practiceTestSummaryStatus';
+import type { PracticeTestSummaryTrack } from './practiceTestSummaryTrack';
+import type { ScoreTargetOptions } from './scoreTargetOptions';
 
 export interface PracticeTestSummary {
   id: string;
@@ -24,4 +29,13 @@ export interface PracticeTestSummary {
   activeAttemptId?: string | null;
   /** @nullable */
   latestAttemptId?: string | null;
+  source?: PracticeSource | null;
+  track?: PracticeTestSummaryTrack;
+  skill?: PracticeTestSummarySkill;
+  selection?: PracticeSelection;
+  availableQuestionCounts?: number[];
+  targetOptions?: ScoreTargetOptions;
+  /** @nullable */
+  collection?: string | null;
+  bookmarked?: boolean;
 }

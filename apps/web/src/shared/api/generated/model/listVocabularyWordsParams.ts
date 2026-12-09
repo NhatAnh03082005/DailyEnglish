@@ -6,12 +6,13 @@
  * OpenAPI spec version: 0.4.0
  */
 import type { ExamType } from './examType';
-import type { ListVocabularyWordsSource } from './listVocabularyWordsSource';
 import type { MemoryStatus } from './memoryStatus';
+import type { SavedWordSourceKind } from './savedWordSourceKind';
 
 export type ListVocabularyWordsParams = {
   exam?: ExamType;
   due?: boolean;
-  source?: ListVocabularyWordsSource;
+  source?: SavedWordSourceKind;
+  reviewMistakes?: boolean;
   memoryStatus?: MemoryStatus;
 };

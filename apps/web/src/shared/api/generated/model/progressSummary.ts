@@ -5,10 +5,22 @@
  * Hợp đồng FE-BE tối thiểu cho vertical slice TOEIC Part 5.
  * OpenAPI spec version: 0.4.0
  */
+import type { GoalProgress } from './goalProgress';
+import type { LumiSummary } from './lumiSummary';
+import type { ProgressBestScores } from './progressBestScores';
 
 export interface ProgressSummary {
   completedAttempts: number;
   savedWords: number;
   masteredWords: number;
   totalXp: number;
+  targetsMet: number;
+  personalRecords: number;
+  streakDays: number;
+  weeklyXp: number;
+  weeklyActivities: number;
+  today: string;
+  bestScores: ProgressBestScores;
+  goals: GoalProgress[];
+  lumi: LumiSummary;
 }

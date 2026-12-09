@@ -1,0 +1,7 @@
+{
+  "title": "Fixture · Office Sentences",
+  "items": [
+    {"sentence": "Please _____ your badge at the entrance.", "choices": ["show", "shows", "showed", "showing"], "answer": "A", "reason": "Sau please dùng động từ nguyên mẫu."},
+    {"sentence": "The meeting starts _____ nine o’clock.", "choices": ["in", "at", "on", "from"], "answer": "B", "reason": "Dùng at trước giờ cụ thể."}
+  ]
+}

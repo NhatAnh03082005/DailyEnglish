@@ -2,4 +2,6 @@
 .passage-body { padding: 24px; line-height: 1.9; color: #384255; }
 .passage-body h2 { font: 700 24px/1.3 "DM Sans"; color: var(--ink); margin: 0 0 20px; }
 .passage-body p { margin: 0 0 18px; }
+.reading-documents { display: grid; gap: 16px; margin-block: 12px; }
+.reading-document { padding: 16px; border: 1px solid var(--line); border-radius: 12px; white-space: pre-line; overflow-wrap: anywhere; }
 .word-save { border-bottom: 2px dotted #8aaaf2; background: #f2f6ff; cursor: pointer; padding: 1px 2px; border-radius: 3px; }
