@@ -10,7 +10,7 @@ const docker = (...args) => execFileSync("docker", ["compose", ...(project ? ["-
 async function call(path, status, { cookie, body, method, requestOrigin = origin } = {}) {
   const response = await fetch(origin + "/api/backend" + path, {
     method: method ?? (body ? "POST" : "GET"),
-    headers: { Origin: requestOrigin, ...(cookie ? { Cookie: cookie } : {}),
+    headers: { Connection: "close", Origin: requestOrigin, ...(cookie ? { Cookie: cookie } : {}),
       ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000),
   });
