@@ -92,8 +92,8 @@ internal static class EtlPublishV2
         var assets = payload.Assets!.ToDictionary(x => x.Id!, StringComparer.Ordinal);
         return payload.Tests!.Select(test =>
         {
-            var ids = test.Sections!.SelectMany(x => x.Groups!).Where(x => x.Listening is not null)
-                .SelectMany(x => new[] { x.Listening!.AudioId, x.Listening.ImageId }).OfType<string>()
+            var ids = test.Sections!.SelectMany(x => x.Groups!)
+                .SelectMany(x => new[] { x.Listening?.AudioId, x.Listening?.ImageId, x.ReadingImageId }).Append(test.FullListeningAudioId).OfType<string>()
                 .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
             return new EtlPreparedTest(test,
                 $"etl-v2-{source.SourceNamespace}-{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(test.SourceTestId!)))}",
@@ -131,14 +131,23 @@ internal static class EtlPublishV2
         {
             Id = Guid.NewGuid(), PracticeTestId = testId, Number = number, PublishedAt = now,
             SuggestedMinutes = item.Test.SuggestedMinutes, PublishedTitle = item.Test.Title, EtlContentHash = item.Hash,
+            FullListeningClipId = item.Test.FullListeningAudioId is null ? null : Guid.NewGuid(),
         };
+        if (version.FullListeningClipId is { } fullId && item.Test.FullListeningAudioId is { } fullAudio)
+        {
+            var full = new PracticeListeningClip { Id = fullId, PracticeTestVersionId = version.Id,
+                Title = "Listening toàn bài · Part 1–4", Transcript = [] };
+            version.ListeningClips.Add(full);
+            AddMedia(db, full, "audio", assets[fullAudio]);
+        }
         foreach (var section in item.Test.Sections!)
         foreach (var group in section.Groups!)
         {
             PracticePassage? passage = null;
             if (group.Passage is { } documents)
             {
-                passage = new() { Id = Guid.NewGuid(), PracticeTestVersionId = version.Id, Title = group.Title!, Documents = documents };
+                passage = new() { Id = Guid.NewGuid(), PracticeTestVersionId = version.Id, Title = group.Title!, Documents = documents,
+                    TableLayout = ReadingTableLayout.Write(group.Tables) };
                 version.Passages.Add(passage);
             }
             PracticeListeningClip? clip = null;
@@ -150,12 +159,21 @@ internal static class EtlPublishV2
                 AddMedia(db, clip, "audio", assets[listening.AudioId!]);
                 if (listening.ImageId is { } image) AddMedia(db, clip, "image", assets[image]);
             }
+            else if (group.ReadingImageId is { } diagram)
+            {
+                clip = new() { Id = Guid.NewGuid(), PracticeTestVersionId = version.Id, Title = group.Title!,
+                    HasImage = true, Transcript = [] };
+                version.ListeningClips.Add(clip);
+                AddMedia(db, clip, "image", assets[diagram]);
+            }
             foreach (var question in group.Questions!)
                 version.Questions.Add(new()
                 {
                     Id = Guid.NewGuid(), PracticeTestVersionId = version.Id, Position = version.Questions.Count + 1,
                     Part = section.Number, Prompt = question.Prompt!, Explanation = question.Explanation!,
                     QuestionType = question.Type, MaxWords = question.MaxWords, AcceptedAnswers = question.AcceptedAnswers,
+                    SourceGroup = question.SourceGroup ?? question.MatchingGroup,
+                    SourceDirections = question.SourceDirections ?? question.MatchingDirections,
                     CorrectLabel = question.CorrectIndex is { } correct ? Label(correct) : null,
                     Options = question.Options?.Select((text, index) => new PracticeOption { Label = Label(index), Text = text }).ToList() ?? [],
                     PassageId = passage?.Id, ListeningClipId = clip?.Id,

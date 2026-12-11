@@ -23,7 +23,7 @@ export function ApiFlashcards({ exam, filters }: { exam?: ExamType; filters: Wor
   function step(next: number) { setIndex(next); setFlipped(false); }
   function flip() { setFlipped(value => !value); }
 
-  return <main className={`study-page ${activeExam === "ielts" ? "ielts-exam" : ""}`}>
+  return <div className={activeExam === "ielts" ? "ielts-exam" : undefined}>
     <div className="page-actions vocabulary-study-nav"><Link className="btn" href={exam ? `${vocabularyRoot}/${exam}` : vocabularyRoot}>Về thư viện</Link></div>
     {!words.data ? <StudyStatus error={words.error} retry={words.retry} /> : !word ? <p className="card card-pad">Chưa có từ để ôn theo bộ lọc này.</p> :
       <div className="flash-stage">
@@ -50,5 +50,5 @@ export function ApiFlashcards({ exam, filters }: { exam?: ExamType; filters: Wor
           <Link className="btn" href={studyHref("quiz", word.exam, filters)}>Kiểm tra từ {word.exam.toUpperCase()}</Link>
         </div>
       </div>}
-  </main>;
+  </div>;
 }

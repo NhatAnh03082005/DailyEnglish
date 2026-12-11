@@ -7,6 +7,7 @@ internal sealed class EtlJob
     public Guid Id { get; init; }
     public Guid CreatedBy { get; init; }
     public string Fixture { get; init; } = "";
+    public string? SourceUrl { get; init; }
     public string Status { get; set; } = "queued";
     public int Attempts { get; set; }
     public DateTimeOffset CreatedAt { get; init; }
@@ -20,6 +21,9 @@ internal sealed class EtlJob
     public string? RejectionReason { get; set; }
     public Guid? PublishedBy { get; set; }
     public Guid? ReplayOfJobId { get; init; }
+    public Guid? Study4BatchId { get; init; }
+    public Guid? Study4CaptureId { get; set; }
+    public int? Study4DiscoveredCount { get; set; }
 }
 
 internal sealed record EtlDraft(string ContentHash, string SourceId, string Payload, DateTimeOffset CreatedAt, int SchemaVersion = 1);
@@ -51,6 +55,8 @@ internal static class EtlMapping
             job.HasOne<EtlDraft>().WithMany().HasForeignKey(x => x.ContentHash).OnDelete(DeleteBehavior.Restrict);
             job.HasOne<EtlJob>().WithMany().HasForeignKey(x => x.ReplayOfJobId).OnDelete(DeleteBehavior.Restrict);
             job.Property(x => x.RejectionReason).HasMaxLength(500);
+            job.Property(x => x.SourceUrl).HasMaxLength(1000);
+            job.HasOne<EtlJob>().WithMany().HasForeignKey(x => x.Study4BatchId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<EtlPublication>(publication =>
         {

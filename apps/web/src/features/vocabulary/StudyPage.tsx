@@ -1,41 +1,36 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { logoutAction } from "@/features/auth/actions";
+import { Brand } from "@/shared/ui/Brand";
 import { Icon } from "@/shared/ui/Icon";
 import { routes } from "@/shared/lib/routes";
+import { StudyAccount, type StudyViewer } from "./StudyAccount";
+import styles from "./StudyPage.module.css";
 
-type Viewer = { initials: string; displayName: string; role: "learner" | "admin" };
-
-export function StudyPage({ viewer, active, children, xp, pageClass = "" }: {
-  viewer: Viewer; active: "vocabulary" | "progress" | "pet" | "leaderboard"; children: ReactNode; xp?: number; pageClass?: string;
+export function StudyPage({ viewer, active, children, xp, stats, pageClass = "" }: {
+  viewer: StudyViewer; active: "practice" | "vocabulary" | "progress" | "pet" | "leaderboard" | "admin"; children: ReactNode;
+  xp?: number; stats?: { totalXp: number; streakDays: number } | null; pageClass?: string;
 }) {
-  return <div className="app-shell">
+  const progressActive = active === "progress" || active === "pet" || active === "leaderboard";
+  return <div className={`app-shell ${styles.shell}`}>
     <header className="topbar">
-      <Link href="/" className="brand btn-ghost" aria-label="Về trang chủ"><span className="brand-mark">D</span><span>Daily<span className="brand-sub">English</span></span></Link>
+      <Brand />
       <nav className="primary-nav" aria-label="Điều hướng chính">
-        <Link className="primary-link" href="/app/practice?exam=toeic&part=5">Luyện đề</Link>
-        <Link className={`primary-link ${active === "vocabulary" ? "active" : ""}`} href="/app/vocabulary">Từ vựng</Link>
-        <Link className={`primary-link ${active !== "vocabulary" ? "active" : ""}`} href="/app/progress">Tiến bộ</Link>
+        <Link className={`primary-link ${active === "practice" ? "active" : ""}`} href={routes.practicePart5}>Luyện đề</Link>
+        <Link className={`primary-link ${active === "vocabulary" ? "active" : ""}`} href={routes.vocabulary}>Từ vựng</Link>
+        <Link className={`primary-link ${progressActive ? "active" : ""}`} href={routes.progress}>Tiến bộ</Link>
       </nav>
-      <div className="top-actions">
-        {xp !== undefined && <span className="top-stat xp"><Icon name="bolt" />{xp.toLocaleString("vi-VN")} XP</span>}
-        <details className="user-menu-wrap study-account">
-          <summary className="avatar" aria-label="Mở menu tài khoản">{viewer.initials}</summary>
-          <div className="user-popover"><div className="user-popover-head"><strong>{viewer.displayName}</strong></div>
-            <Link className="btn" href="/app/progress">Hồ sơ &amp; lịch sử</Link>
-            <Link className="btn" href={routes.changePassword}>Đổi mật khẩu</Link>
-            <Link className="btn" href="/app/pet">Lumi của tôi</Link>
-            <Link className="btn" href={routes.leaderboard}>Bảng xếp hạng</Link>
-            {viewer.role === "admin" && <Link className="btn" href="/admin/etl">Quản trị ETL</Link>}
-            <form action={logoutAction}><button className="btn" type="submit">Đăng xuất</button></form>
-          </div>
-        </details>
-      </div>
+      <StudyAccount viewer={viewer} xp={xp} stats={stats} />
     </header>
     <main className={`page ${active === "progress" ? "profile-progress-page" : ""} ${pageClass}`}><div className="page-inner">{children}</div></main>
+    <footer className={`site-footer ${styles.footer}`}>
+      <Brand /><p>Luyện đúng trọng tâm. Tiến bộ mỗi ngày.</p>
+      <div><Link href={routes.practicePart5}>TOEIC</Link><Link href="/app/practice?exam=ielts">IELTS</Link>
+        <Link href={routes.vocabulary}>Từ vựng</Link>{viewer.role === "admin" && <Link href={routes.adminEtl}>ETL</Link>}
+      </div>
+    </footer>
     <nav className="mobile-nav" aria-label="Điều hướng trên điện thoại">
       <Link className="mobile-link" href="/"><Icon name="home" /><span>Trang chủ</span></Link>
-      <Link className="mobile-link" href="/app/practice?exam=toeic&part=5"><Icon name="file" /><span>Luyện đề</span></Link>
+      <Link className={`mobile-link ${active === "practice" ? "active" : ""}`} href={routes.practicePart5}><Icon name="file" /><span>Luyện đề</span></Link>
       <Link className={`mobile-link ${active === "vocabulary" ? "active" : ""}`} href="/app/vocabulary"><Icon name="book" /><span>Học từ</span></Link>
       {active === "pet" && <Link className="mobile-link active" href={routes.pet}><Icon name="paw" /><span>Lumi</span></Link>}
       {active === "leaderboard" && <Link className="mobile-link active" href={routes.leaderboard}><Icon name="trophy" /><span>Xếp hạng</span></Link>}

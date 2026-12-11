@@ -14,23 +14,24 @@ const browserDataScreens = new Set<DemoScreen>([
 
 export async function DemoPage(options: DemoOptions) {
   const backendHome = backendAuthEnabled && options.screen === "home";
+  const practiceApi = backendAuthEnabled && options.screen === "practice";
   const session = await getSession().catch(error => {
     if (backendHome && error instanceof BackendAuthUnavailable) return null;
     throw error;
   });
-  const home = backendHome && session ? await readHomeProgress() : null;
+  const progress = (backendHome || practiceApi) && session ? await readHomeProgress() : null;
   const demoOptions: DemoOptions = {
     ...options,
     backendHome,
-    homeData: home ?? undefined,
-    practiceApi: backendAuthEnabled && options.screen === "practice",
+    homeData: backendHome ? progress ?? undefined : undefined,
+    practiceApi,
     viewer: session ? {
       userId: session.userId,
       displayName: session.displayName,
       initials: session.initials,
       role: session.role,
-      xp: home ? home.summary.totalXp.toLocaleString("vi-VN") : session.isMock ? "2.480" : "0",
-      streak: home?.summary.streakDays ?? (session.isMock ? 12 : 0),
+      xp: progress ? progress.summary.totalXp.toLocaleString("vi-VN") : session.isMock ? "2.480" : "–",
+      streak: progress?.summary.streakDays ?? (session.isMock ? 12 : "–"),
       isMock: session.isMock,
     } : undefined,
   };

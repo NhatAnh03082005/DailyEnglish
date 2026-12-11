@@ -3,16 +3,35 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { getAttemptResult, getAttemptSnapshot, saveAnswer, submitAttempt } from "@/shared/api/generated/dailyEnglish";
+import { completeAttemptListening, getAttemptResult, getAttemptSnapshot, saveAnswer, submitAttempt } from "@/shared/api/generated/dailyEnglish";
 import type { AttemptSnapshot, SaveAnswerRequest } from "@/shared/api/generated/model";
 import { attemptDraft, type AttemptDraft } from "./attempt-drafts";
 import { practiceAttemptHref, practiceScreen, type AttemptScreen } from "./attempt-links";
+
+const runnerMessages = {
+  loading: ["Đang tải bài…", "Loading test…"],
+  notFound: ["Không tìm thấy bài làm.", "Attempt not found."],
+  loadFailed: ["Chưa tải được bài. Kiểm tra kết nối rồi thử lại.", "Could not load the test. Check your connection and try again."],
+  offline: ["Mất kết nối · bản nháp lưu trên máy", "Offline · Draft saved on this device"],
+  syncing: ["Đang đồng bộ…", "Saving…"],
+  conflicts: ["Cần xử lý xung đột đáp án", "Answer conflict"],
+  saved: ["Đã lưu", "Saved"],
+  submitting: ["Đang xác minh kết quả nộp bài…", "Checking submission…"],
+  submitRetry: ["Đang xác minh kết quả nộp bài · sẽ thử lại", "Checking submission · Retrying"],
+  syncFailed: ["Chưa đồng bộ · bản nháp vẫn lưu trên máy", "Not synced · Draft saved on this device"],
+  draftFailed: ["Không ghi được bản nháp. Hãy thử lại.", "Could not save the draft. Try again."],
+  storageFailed: ["Trình duyệt không mở được bộ lưu bản nháp.", "The browser could not open draft storage."],
+} as const;
+
+export function attemptStatusLabel(status: RunnerState["status"], english: boolean) {
+  return runnerMessages[status][english ? 1 : 0];
+}
 
 type RunnerState = {
   snapshot?: AttemptSnapshot;
   draft: AttemptDraft;
   saved: Record<string, string>;
-  status: string;
+  status: keyof typeof runnerMessages;
   remaining: number | null;
   storageReady: boolean;
 };
@@ -20,11 +39,12 @@ type RunnerState = {
 type Runner = {
   answer: (questionId: string, answer: SaveAnswerRequest["answer"]) => Promise<void>;
   resolve: (questionId: string, keepLocal: boolean) => Promise<void>;
+  completeListening: () => Promise<boolean>;
   submit: () => Promise<void>;
   retry: () => Promise<void>;
 };
 
-const empty: RunnerState = { draft: { pending: [] }, saved: {}, status: "Đang tải bài…", remaining: null, storageReady: false };
+const empty: RunnerState = { draft: { pending: [] }, saved: {}, status: "loading", remaining: null, storageReady: false };
 const network = () => ({ signal: AbortSignal.timeout(10_000) });
 
 export function usePracticeAttempt(attemptId: string, accountId: string, screen: AttemptScreen) {
@@ -38,6 +58,7 @@ export function usePracticeAttempt(attemptId: string, accountId: string, screen:
     let running = false;
     let current = { ...empty };
     const questionRevisions: Record<string, number> = {};
+    const phaseChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel(`dailyenglish:phase:${key}`) : undefined;
     let offset = 0;
 
     const publish = (next: Partial<RunnerState>) => {
@@ -59,28 +80,46 @@ export function usePracticeAttempt(attemptId: string, accountId: string, screen:
       return remaining;
     }
 
+    async function applySnapshot(snapshot: AttemptSnapshot) {
+      if (snapshot.status === "submitted") { await results(); return false; }
+      if (current.snapshot?.toeicPhase === "reading" && snapshot.toeicPhase === "listening") return true;
+      const expected = practiceScreen(snapshot.test);
+      if (active && screen !== expected) {
+        router.replace(practiceAttemptHref(attemptId, expected));
+        return false;
+      }
+      offset = Date.parse(snapshot.serverNow) - Date.now();
+      questionRevisionsReset(snapshot, questionRevisions);
+      publish({ snapshot, saved: Object.fromEntries(snapshot.answers.map(x => [x.questionId, x.answer])) });
+      updateTime();
+      return true;
+    }
+
     async function load() {
       try {
         const response = await getAttemptSnapshot(attemptId, network());
         if (response.status === 401) { login(); return false; }
-        if (response.status === 404) { publish({ status: "Không tìm thấy bài làm." }); return false; }
+        if (response.status === 404) { publish({ status: "notFound" }); return false; }
         if (response.status !== 200) throw Error("snapshot");
-        if (response.data.status === "submitted") { await results(); return false; }
-        const snapshot = response.data;
-        const expected = practiceScreen(snapshot.test);
-        if (active && screen !== expected) {
-          router.replace(practiceAttemptHref(attemptId, expected));
-          return false;
-        }
-        offset = Date.parse(snapshot.serverNow) - Date.now();
-        questionRevisionsReset(snapshot, questionRevisions);
-        publish({ snapshot, saved: Object.fromEntries(snapshot.answers.map(x => [x.questionId, x.answer])) });
-        updateTime();
-        return true;
+        return await applySnapshot(response.data);
       } catch {
-        publish({ status: "Chưa tải được bài. Kiểm tra kết nối rồi thử lại." });
+        publish({ status: "loadFailed" });
         return false;
       }
+    }
+
+    async function readDraft() {
+      const draft = await attemptDraft(key);
+      const snapshot = current.snapshot;
+      if (!snapshot || !draft.pending.length) return draft;
+      const listeningExpired = snapshot.toeicPhase === "listening" && snapshot.expiresAt &&
+        Date.parse(snapshot.serverNow) >= Date.parse(snapshot.expiresAt);
+      if (snapshot.toeicPhase !== "reading" && !listeningExpired) return draft;
+      const closed = new Set(snapshot.questions.filter(question => question.part && question.part <= 4).map(question => question.id));
+      if (!draft.pending.some(item => closed.has(item.mutation.questionId))) return draft;
+      return attemptDraft(key, stored => {
+        stored.pending = stored.pending.filter(item => !closed.has(item.mutation.questionId));
+      });
     }
 
     async function synchronize() {
@@ -88,12 +127,12 @@ export function usePracticeAttempt(attemptId: string, accountId: string, screen:
       running = true;
       try {
         if (!current.snapshot && !(await load())) return;
-        if (!navigator.onLine) { publish({ status: "Mất kết nối · bản nháp lưu trên máy" }); return; }
+        if (!navigator.onLine) { publish({ status: "offline" }); return; }
         const work = async () => {
-          let draft = await attemptDraft(key);
-          publish({ draft });
           if (updateTime() === 0 && !(await load())) return;
-          if (draft.pending.some(entry => !entry.conflict && !entry.after)) publish({ status: "Đang đồng bộ…" });
+          let draft = await readDraft();
+          publish({ draft });
+          if (draft.pending.some(entry => !entry.conflict && !entry.after)) publish({ status: "syncing" });
           for (let entry = draft.pending.find(item => !item.conflict && !item.after);
             entry && active;
             entry = draft.pending.find(item => !item.conflict && !item.after)) {
@@ -104,13 +143,19 @@ export function usePracticeAttempt(attemptId: string, accountId: string, screen:
               await results();
               return;
             }
+            if (response.status === 409 && (response.data.code === "listening_completed" || response.data.code === "listening_expired")) {
+              if (!(await load())) return;
+              draft = await readDraft();
+              publish({ draft });
+              continue;
+            }
             if (response.status === 409 && response.data.code === "answer_conflict") {
               const conflict = response.data;
               draft = await attemptDraft(key, stored => {
                 const pending = stored.pending.find(item => item.mutation.clientMutationId === sent.clientMutationId);
                 if (pending) pending.conflict = conflict;
               });
-              if (conflict.serverAnswer) publish({ saved: { ...current.saved, [sent.questionId]: conflict.serverAnswer.answer } });
+              if (conflict.serverAnswer) publish({ saved: { ...current.saved, [conflict.serverAnswer.questionId]: conflict.serverAnswer.answer } });
               publish({ draft });
               continue;
             }
@@ -127,9 +172,9 @@ export function usePracticeAttempt(attemptId: string, accountId: string, screen:
             });
             publish({ draft, saved: hasNewerSnapshot ? current.saved : { ...current.saved, [sent.questionId]: sent.answer } });
           }
-          if (draft.pending.length) { publish({ status: "Cần xử lý xung đột đáp án" }); return; }
-          if (!draft.submitKey) { publish({ status: "Đã lưu" }); return; }
-          publish({ status: "Đang xác minh kết quả nộp bài…" });
+          if (draft.pending.length) { publish({ status: "conflicts" }); return; }
+          if (!draft.submitKey) { publish({ status: "saved" }); return; }
+          publish({ status: "submitting" });
           const result = await getAttemptResult(attemptId, network());
           if (result.status === 200) { await results(); return; }
           if (result.status === 401) { login(); return; }
@@ -144,7 +189,7 @@ export function usePracticeAttempt(attemptId: string, accountId: string, screen:
         if (navigator.locks) await navigator.locks.request(`dailyenglish:${key}`, { ifAvailable: true }, lock => lock && work());
         else await work();
       } catch {
-        publish({ status: current.draft.submitKey ? "Đang xác minh kết quả nộp bài · sẽ thử lại" : "Chưa đồng bộ · bản nháp vẫn lưu trên máy" });
+        publish({ status: current.draft.submitKey ? "submitRetry" : "syncFailed" });
       } finally { running = false; }
     }
 
@@ -154,7 +199,7 @@ export function usePracticeAttempt(attemptId: string, accountId: string, screen:
         publish({ draft: await attemptDraft(key, change) });
         void synchronize();
       } catch {
-        publish({ status: "Không ghi được bản nháp. Hãy thử lại." });
+        publish({ status: "draftFailed" });
       }
     }
 
@@ -177,16 +222,42 @@ export function usePracticeAttempt(attemptId: string, accountId: string, screen:
           if (!conflict || !latest) return;
           draft.pending = draft.pending.filter(item => item.mutation.questionId !== questionId);
           questionRevisions[questionId] = conflict.serverRevision;
+          if (conflict.serverAnswer) questionRevisions[conflict.serverAnswer.questionId] = conflict.serverRevision;
           if (keepLocal) draft.pending.push({ mutation: { ...latest.mutation,
             clientMutationId: crypto.randomUUID(), baseRevision: conflict.serverRevision,
           } });
         });
+      },
+      completeListening: async () => {
+        if (!active || !current.storageReady || current.snapshot?.toeicPhase !== "listening") return false;
+        const work = async () => {
+          const draft = await readDraft();
+          publish({ draft });
+          if (draft.pending.length || draft.submitKey) return false;
+          const response = await completeAttemptListening(attemptId, network());
+          if (response.status === 401) { login(); return false; }
+          if (response.status >= 500) throw Error("listening phase");
+          if (response.status !== 200) return false;
+          await applySnapshot(response.data);
+          return true;
+        };
+        let completed = false;
+        try {
+          completed = navigator.locks ? await navigator.locks.request(`dailyenglish:${key}`, work) : await work();
+        } catch {
+          // The server may have accepted the transition before the connection dropped.
+          completed = (await load()) && stateIsReading();
+        }
+        if (completed && active) phaseChannel?.postMessage("reading");
+        return completed;
       },
       submit: async () => {
         await update(draft => { if (draft.pending.length === 0) draft.submitKey ??= crypto.randomUUID(); });
       },
       retry: async () => current.storageReady ? synchronize() : start(),
     };
+
+    function stateIsReading() { return current.snapshot?.toeicPhase === "reading"; }
 
     async function start() {
       try {
@@ -199,20 +270,26 @@ export function usePracticeAttempt(attemptId: string, accountId: string, screen:
         if (!active) return;
         setRunner(commands);
         await load();
-        publish({ status: "Trình duyệt không mở được bộ lưu bản nháp." });
+        publish({ status: "storageFailed" });
       }
     }
 
     void start();
+    phaseChannel?.addEventListener("message", () => {
+      if (!active || current.snapshot?.toeicPhase !== "listening") return;
+      void load().then(loaded => { if (loaded) void synchronize(); });
+    });
     let ticks = 0;
     const timer = window.setInterval(() => {
-      const expired = updateTime() === 0;
+      const wasExpired = current.remaining === 0;
+      const expired = updateTime() === 0 && !wasExpired;
       if (++ticks % 3 === 0 || expired) void synchronize();
     }, 1000);
     window.addEventListener("online", synchronize);
     window.addEventListener("offline", synchronize);
     return () => {
       active = false;
+      phaseChannel?.close();
       window.clearInterval(timer);
       window.removeEventListener("online", synchronize);
       window.removeEventListener("offline", synchronize);

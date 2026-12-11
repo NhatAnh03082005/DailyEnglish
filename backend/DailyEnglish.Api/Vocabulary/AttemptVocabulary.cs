@@ -37,7 +37,7 @@ internal static class AttemptVocabulary
                     (row.ClipId != null && row.ClipId == q.ListeningClipId)))
             .OrderBy(row => row.Kind).ThenBy(row => row.EntryLemma).ThenBy(row => row.Segment).ThenBy(row => row.Id)
             .Skip((index - 1) * pageSize).Take(pageSize + 1)
-            .Select(row => new AttemptWordSource(row.Id, row.EntryLemma, scope.Exam, row.Entry.Meaning, row.Entry.Phonetic,
+            .Select(row => new AttemptWordSource(row.Id, row.EntryLemma, scope.Exam, row.ContextMeaning ?? row.Entry.Meaning, row.Entry.Phonetic,
                 row.Entry.Definition, row.Entry.PartOfSpeech, row.Entry.Example, row.Entry.PronunciationUrl,
                 row.Kind, row.Context, row.Frequency, row.Segment, row.TestVersionId,
                 selected.Where(q => row.QuestionId == q.Id ||

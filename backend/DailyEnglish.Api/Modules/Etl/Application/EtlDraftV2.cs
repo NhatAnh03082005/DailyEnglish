@@ -9,18 +9,22 @@ namespace DailyEnglish.Api.Modules.Etl;
 internal sealed record EtlDraftV2(int SchemaVersion, string? SourceId, string? Kind, string? Title,
     EtlTestV2[]? Tests, EtlAssetV2[]? Assets);
 internal sealed record EtlTestV2(string? SourceTestId, string? Title, string? Exam, string? Skill, string? Track,
-    int SuggestedMinutes, EtlSectionV2[]? Sections);
+    int SuggestedMinutes, EtlSectionV2[]? Sections, string? FullListeningAudioId = null);
 internal sealed record EtlSectionV2(int Number, string? Title, EtlGroupV2[]? Groups);
-internal sealed record EtlGroupV2(string? Id, string? Title, string[]? Passage, EtlListeningV2? Listening, EtlQuestionV2[]? Questions);
+internal sealed record EtlGroupV2(string? Id, string? Title, string[]? Passage, EtlListeningV2? Listening, EtlQuestionV2[]? Questions,
+    ReadingTable[]? Tables = null, string? ReadingImageId = null);
 internal sealed record EtlListeningV2(string? AudioId, string? ImageId, string[]? Transcript);
 internal sealed record EtlQuestionV2(string? Type, string? Prompt, string? Explanation,
-    string[]? Options, int? CorrectIndex, string[]? AcceptedAnswers, int? MaxWords);
+    string[]? Options, int? CorrectIndex, string[]? AcceptedAnswers, int? MaxWords,
+    int? SourceGroup = null, string? SourceDirections = null,
+    int? MatchingGroup = null, string? MatchingDirections = null);
 internal sealed record EtlAssetV2(string? Id, string? ContentType, string? Sha256, string? ObjectKey, int Size);
 internal sealed record EtlImportV2(string? SourceUrl, string? ParserVersion, EtlSourceSnapshot? Snapshot);
 
 internal static class EtlDraftV2Rules
 {
-    public const int MaxSnapshotBytes = 24 * 1024 * 1024;
+    public const int MaxSnapshotBytes = 192 * 1024 * 1024;
+    public const int MaxFullAudioBytes = 128 * 1024 * 1024;
     private const int MaxAudioBytes = 8 * 1024 * 1024;
     private const int MaxImageBytes = 2 * 1024 * 1024;
     private static readonly JsonSerializerOptions Format = new(JsonSerializerOptions.Web)
@@ -65,12 +69,16 @@ internal static class EtlDraftV2Rules
         {
             if (test is null || !Token(test.SourceTestId) || !tests.Add(test.SourceTestId!))
                 return "Mã đề thiếu, sai định dạng hoặc bị trùng.";
-            if (TestError(test, assets, used) is { } error) return error;
+            if (TestError(test, assets, used, source) is { } error) return error;
         }
+        var fullAudioIds = draft.Tests.Select(test => test.FullListeningAudioId).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        if (draft.Assets.Any(asset => asset.ContentType == "audio/mpeg" && asset.Size > MaxAudioBytes && !fullAudioIds.Contains(asset.Id!)))
+            return "Clip luyện tập vượt giới hạn 8 MiB.";
         return used.Count == assets.Count ? null : "Gói có media chưa được tham chiếu.";
     }
 
-    private static string? TestError(EtlTestV2 test, Dictionary<string, string> assets, HashSet<string> used)
+    private static string? TestError(EtlTestV2 test, Dictionary<string, string> assets, HashSet<string> used,
+        EtlStagingSource source)
     {
         var location = $"Đề {test.SourceTestId}";
         if (!Text(test.Title, 160) || test.SuggestedMinutes is < 1 or > 120 ||
@@ -101,41 +109,64 @@ internal static class EtlDraftV2Rules
                     group.Questions is not { Length: > 0 and <= 40 })
                     return $"{location}, phần {section.Number}: mã nhóm, tiêu đề hoặc số câu không hợp lệ.";
                 var groupLocation = $"{location}, phần {section.Number}, nhóm {group.Id}";
-                if (!ValidContext(test.Exam!, section.Number, group, listening, assets, used))
+                if (!ValidContext(test.Exam!, section.Number, group, listening, assets, used, source.AllowMissingTranscript))
                     return $"{groupLocation}: passage, transcript hoặc tham chiếu media không hợp lệ.";
                 for (var index = 0; index < group.Questions.Length; index++)
-                    if (!ValidQuestion(group.Questions[index], test.Exam!, section.Number, listening))
+                    if (!ValidQuestion(group.Questions[index], test.Exam!, section.Number, listening, source.AllowDuplicateChoiceText))
                         return $"{groupLocation}, câu {index + 1}: kiểm tra dạng câu, lựa chọn, đáp án và lời giải.";
                 count += group.Questions.Length;
                 if (count > maxQuestions) return $"{location}: số câu vượt quá {maxQuestions}.";
             }
         }
+        if (test.FullListeningAudioId is { } fullAudio)
+        {
+            if (test.Sections.Length != 7 || count != 200 || test.Exam != "toeic" || test.Skill != "listening-reading" ||
+                assets.GetValueOrDefault(fullAudio) != "audio/mpeg" || test.Sections.SelectMany(section => section.Groups!)
+                    .Any(group => group.Listening?.AudioId == fullAudio))
+                return $"{location}: audio Listening toàn bài không hợp lệ.";
+            used.Add(fullAudio);
+        }
         return null;
     }
 
     private static bool ValidContext(string exam, int section, EtlGroupV2 group, bool listening,
-        Dictionary<string, string> assets, HashSet<string> used)
+        Dictionary<string, string> assets, HashSet<string> used, bool allowMissingTranscript)
     {
         if (!listening)
             return group.Listening is null && (group.Passage is null ? exam == "toeic" && section == 5 :
-                group.Passage is { Length: > 0 and <= 3 } && group.Passage.All(document => Text(document, 12000)));
+                group.Passage is { Length: > 0 and <= 3 } && group.Passage.All(document => Text(document, 12000))) &&
+                ReadingTableLayout.Valid(group.Passage, group.Tables) &&
+                (group.ReadingImageId is null || (exam == "ielts" && group.Passage is not null &&
+                    Use(group.ReadingImageId, "image/png", "image/jpeg", "image/webp")));
 
-        return group.Passage is null && group.Listening is { Transcript: { Length: > 0 and <= 100 } transcript } clip &&
+        return group.Tables is null && group.ReadingImageId is null && group.Passage is null && group.Listening is { Transcript: { Length: <= 100 } transcript } clip &&
+            (allowMissingTranscript || transcript.Length > 0) &&
             transcript.All(line => Text(line, 1000)) && Use(clip.AudioId, "audio/mpeg") &&
-            (clip.ImageId is not null ? Use(clip.ImageId, "image/png") : exam != "toeic" || section != 1);
+            (clip.ImageId is not null ? Use(clip.ImageId, "image/png", "image/jpeg", "image/webp") : exam != "toeic" || section != 1);
 
-        bool Use(string? id, string type)
+        bool Use(string? id, params string[] types)
         {
-            if (id is null || assets.GetValueOrDefault(id) != type) return false;
+            if (id is null || !types.Contains(assets.GetValueOrDefault(id))) return false;
             used.Add(id);
             return true;
         }
     }
 
-    private static bool ValidQuestion(EtlQuestionV2? question, string exam, int section, bool listening)
+    private static bool ValidQuestion(EtlQuestionV2? question, string exam, int section, bool listening,
+        bool allowDuplicateChoiceText)
     {
-        if (question is null || !Text(question.Prompt, 1000) || !Text(question.Explanation, 1000)) return false;
+        if (question is null || !Text(question.Explanation, 1000)) return false;
         var type = question.Type;
+        var hasLegacyDirections = question.MatchingGroup is not null || question.MatchingDirections is not null;
+        if ((question.SourceGroup is not null || question.SourceDirections is not null) &&
+            (hasLegacyDirections || exam != "ielts" ||
+                question.SourceGroup is not (>= 1 and <= 40) || !Text(question.SourceDirections, 1200)))
+            return false;
+        if (hasLegacyDirections && (exam != "ielts" || type is not ("matching" or "matching-headings" or "multiple-choice") ||
+            question.MatchingGroup is not (>= 1 and <= 40) || !Text(question.MatchingDirections, 1200)))
+            return false;
+        var longPrompt = type is "form-completion" or "note-completion" || (exam == "ielts" && type == "multiple-choice");
+        if (!Text(question.Prompt, longPrompt ? 2000 : 1000)) return false;
         var compatible = exam == "toeic" ? type == "multiple-choice" : listening
             ? type is "multiple-choice" or "matching" or "completion" or "form-completion" or "note-completion"
             : type is "multiple-choice" or "matching" or "true-false-not-given" or "matching-headings" or "completion" or "note-completion";
@@ -151,10 +182,11 @@ internal static class EtlDraftV2Rules
                 answers.Distinct(StringComparer.OrdinalIgnoreCase).Count() == answers.Length;
         }
         return question.AcceptedAnswers is null && question.MaxWords is null &&
-            question.Options is { Length: >= 2 and <= 8 } options &&
+            question.Options is { Length: >= 2 } options &&
+            options.Length <= (exam == "ielts" ? 14 : 8) &&
             (exam != "toeic" || options.Length == (section == 2 ? 3 : 4)) &&
             options.All(option => Text(option, 240)) &&
-            options.Distinct(StringComparer.OrdinalIgnoreCase).Count() == options.Length &&
+            (allowDuplicateChoiceText || options.Distinct(StringComparer.OrdinalIgnoreCase).Count() == options.Length) &&
             question.CorrectIndex is int index && index >= 0 && index < options.Length;
     }
 
@@ -163,8 +195,10 @@ internal static class EtlDraftV2Rules
         if (asset is null || !Token(asset.Id) || !IsHash(asset.Sha256) || asset.Size < 1) return false;
         return asset.ContentType switch
         {
-            "audio/mpeg" => asset.Size <= MaxAudioBytes && asset.ObjectKey == $"v2/assets/{asset.Sha256}.mp3",
+            "audio/mpeg" => asset.Size <= MaxFullAudioBytes && asset.ObjectKey == $"v2/assets/{asset.Sha256}.mp3",
             "image/png" => asset.Size <= MaxImageBytes && asset.ObjectKey == $"v2/assets/{asset.Sha256}.png",
+            "image/jpeg" => asset.Size <= MaxImageBytes && asset.ObjectKey == $"v2/assets/{asset.Sha256}.jpg",
+            "image/webp" => asset.Size <= MaxImageBytes && asset.ObjectKey == $"v2/assets/{asset.Sha256}.webp",
             _ => false,
         };
     }

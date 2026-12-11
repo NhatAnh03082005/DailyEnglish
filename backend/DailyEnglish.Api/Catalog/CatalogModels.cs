@@ -22,6 +22,7 @@ public sealed class PracticeTestVersion
     public DateTimeOffset? PublishedAt { get; init; }
     public string? PublishedTitle { get; init; }
     public string? EtlContentHash { get; init; }
+    public Guid? FullListeningClipId { get; init; }
     public DateTimeOffset? VocabularyIndexedAt { get; set; }
     public List<PracticePassage> Passages { get; init; } = [];
     public List<PracticeListeningClip> ListeningClips { get; init; } = [];
@@ -34,6 +35,7 @@ public sealed class PracticePassage
     public Guid PracticeTestVersionId { get; init; }
     public required string Title { get; init; }
     public required string[] Documents { get; init; }
+    public string? TableLayout { get; init; }
 }
 
 public sealed class PracticeQuestion
@@ -49,6 +51,8 @@ public sealed class PracticeQuestion
     public required string Prompt { get; init; }
     public string? CorrectLabel { get; init; }
     public string? QuestionType { get; init; }
+    public int? SourceGroup { get; init; }
+    public string? SourceDirections { get; init; }
     public int? MaxWords { get; init; }
     public string[]? AcceptedAnswers { get; init; }
     public required string Explanation { get; init; }
@@ -63,6 +67,7 @@ public sealed class PracticeListeningClip
     public bool HasImage { get; init; }
     public string? Title { get; init; }
     public required string[] Transcript { get; init; }
+    public string[]? AutomaticTranscript { get; init; }
 }
 
 public sealed class PracticeOption

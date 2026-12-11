@@ -100,6 +100,19 @@ export function createDemo(options, navigate, app, modalRoot, toastRoot, mock, n
     const bind = (name, handler) => {
       for (const root of [app, modalRoot]) root.addEventListener(name, handler, { signal: listeners.signal });
     };
+    function setUserMenu(open, restoreFocus = false) {
+      const avatar = app.querySelector('[data-action="user-menu"]');
+      const menu = app.querySelector('#demo-user-popover');
+      if (!avatar || !menu) return;
+      avatar.setAttribute('aria-expanded', String(open));
+      menu.hidden = !open;
+      avatar.parentElement.classList.toggle('open', open);
+      if (restoreFocus) avatar.focus();
+    }
+
+    document.addEventListener('pointerdown', event => {
+      if (event.target instanceof Element && !event.target.closest('.user-menu-wrap')) setUserMenu(false);
+    }, { signal: listeners.signal });
 
     bind('click', (event) => {
       if (!(event.target instanceof Element)) return;
@@ -111,6 +124,7 @@ export function createDemo(options, navigate, app, modalRoot, toastRoot, mock, n
       const routeEl = event.target.closest('[data-route]');
       if (routeEl) {
         event.preventDefault();
+        setUserMenu(false);
         const destination = routeEl.dataset.route;
         if (destination === 'toeic' || destination === 'ielts') {
           state.practiceMode = destination;
@@ -128,7 +142,7 @@ export function createDemo(options, navigate, app, modalRoot, toastRoot, mock, n
       if (action === 'modal-body') {
         return;
       } else if (action === 'user-menu') {
-        app.querySelector('.user-menu-wrap')?.classList.toggle('open');
+        setUserMenu(el.getAttribute('aria-expanded') !== 'true');
       } else if (action === 'tab') {
         const parent = el.parentElement; parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active')); el.classList.add('active');
       } else if (action === 'bookmark') {
@@ -153,7 +167,10 @@ export function createDemo(options, navigate, app, modalRoot, toastRoot, mock, n
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault(); app.querySelector('.searchbox input')?.focus();
       }
-      if (event.key === 'Escape') modalRoot.innerHTML = '';
+      if (event.key === 'Escape') {
+        modalRoot.innerHTML = '';
+        if (app.querySelector('[data-action="user-menu"][aria-expanded="true"]')) setUserMenu(false, true);
+      }
       if (!mock && route() === 'flashcards' && event.code === 'Space' && !event.target.closest('button,input')) {
         event.preventDefault();
         state.flashFlipped = !state.flashFlipped;

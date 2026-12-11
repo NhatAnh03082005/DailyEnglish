@@ -3,8 +3,16 @@ namespace DailyEnglish.Api.Modules.Etl;
 internal sealed record PracticeSource(string Name, string Url, string License, string LicenseUrl, string Changes);
 
 internal sealed record EtlStagingSource(string Kind, string SourceNamespace, string? FixedId,
-    string? FixtureUrl, string? Host, bool IsConnector)
+    string? FixtureUrl, string? Host, bool IsConnector, bool AllowMissingTranscript = false,
+    bool AllowDuplicateChoiceText = false)
 {
+    public string? RequiredExam => SourceNamespace switch
+    {
+        "study4" or "study4-sample" => "toeic",
+        "dol" or "dol-sample" => "ielts",
+        _ => null,
+    };
+
     public bool MatchesId(string? sourceId)
     {
         if (FixedId is not null) return sourceId == FixedId;
@@ -26,7 +34,40 @@ internal static class EtlSources
     public const string FixtureId = "fixture:office-sentences";
     public const string WikibooksId = "wikibooks:b2-prepositions";
     public const string WikibooksJob = "wikibooks-b2-prepositions";
+    public const string DolReadingUrlJob = "dol-url-reading";
+    public const string DolListeningUrlJob = "dol-url-listening";
+    public const string DolCollectionUrlJob = "dol-url-collection";
+    public const string DolHost = "tuhoc.dolenglish.vn";
     private const string WikibooksSlug = "etl-wikibooks-b2-prepositions";
+
+    public static bool IsDolReadingPath(string path)
+    {
+        if (path.StartsWith("/luyen-thi-ielts/ielts-reading-practice-", StringComparison.Ordinal)) return true;
+        return IsDolFullTestPath(path, "reading");
+    }
+
+    public static bool IsDolFullTestPath(string path, string skill)
+    {
+        const string prefix = "/luyen-thi-ielts/ielts-online-test-";
+        const string numberedPrefix = "/luyen-thi-ielts/mt-ielts-";
+        const string camPrefix = "/luyen-thi-ielts/ielts-cam-inpired-";
+        var newPrefix = $"/luyen-thi-ielts/de-va-dap-an-mt-{skill}-test-";
+        path = path.TrimEnd('/');
+        if (path.StartsWith(newPrefix, StringComparison.Ordinal))
+        {
+            var number = path[newPrefix.Length..];
+            return number.Length > 0 && number.All(char.IsAsciiDigit);
+        }
+        var bookPrefix = path.StartsWith(camPrefix, StringComparison.Ordinal) ? camPrefix : numberedPrefix;
+        if (path.StartsWith(bookPrefix, StringComparison.Ordinal))
+        {
+            var segments = path[bookPrefix.Length..].Split('-');
+            return segments is [var book, "test", var test, var actualSkill] && actualSkill == skill &&
+                book.Length > 0 && book.All(char.IsAsciiDigit) && test.Length > 0 && test.All(char.IsAsciiDigit);
+        }
+        return path.StartsWith(prefix, StringComparison.Ordinal) &&
+            path[prefix.Length..].Split('-').Contains(skill, StringComparer.Ordinal);
+    }
 
     public static string? ForJob(string? job) => job switch
     {
@@ -44,9 +85,12 @@ internal static class EtlSources
         "dol-sample-test" => Fixture(job, "test", "dol-sample", null, true),
         "dol-sample-collection" => Fixture(job, "collection", "dol-sample", null, true),
         "study4-import-test" => new("test", "study4", null, null, "study4.com", true),
+        Study4Crawl.TestJob => new("test", "study4", null, null, "study4.com", true, AllowMissingTranscript: true,
+            AllowDuplicateChoiceText: true),
         "study4-import-collection" => new("collection", "study4", null, null, "study4.com", true),
         "dol-import-test" => new("test", "dol", null, null, "tuhoc.dolenglish.vn", true),
         "dol-import-collection" => new("collection", "dol", null, null, "tuhoc.dolenglish.vn", true),
+        DolReadingUrlJob or DolListeningUrlJob => new("test", "dol", null, null, "tuhoc.dolenglish.vn", true),
         _ => null,
     };
 

@@ -5,6 +5,7 @@
  * Hợp đồng FE-BE tối thiểu cho vertical slice TOEIC Part 5.
  * OpenAPI spec version: 0.4.0
  */
+import type { ReadingTable } from './readingTable';
 
 export interface ReadingPassage {
   id: string;
@@ -14,4 +15,5 @@ export interface ReadingPassage {
      * @maxItems 3
      */
   documents: string[];
+  tables?: ReadingTable[];
 }

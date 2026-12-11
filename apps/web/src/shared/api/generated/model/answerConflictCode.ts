@@ -14,4 +14,6 @@ export const AnswerConflictCode = {
   mutation_key_reused: 'mutation_key_reused',
   attempt_locked: 'attempt_locked',
   attempt_expired: 'attempt_expired',
+  listening_completed: 'listening_completed',
+  listening_expired: 'listening_expired',
 } as const;

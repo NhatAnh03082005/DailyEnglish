@@ -6,7 +6,7 @@
 
 /* Header active state: text color + weight + underline, without a background pill. */
 .primary-link { position: relative; border-radius: 0 !important; font-weight: 600; }
-.primary-link:hover, .primary-link.active { background: transparent !important; box-shadow: none !important; }
+.primary-link.active { background: transparent !important; box-shadow: none !important; }
 .primary-link.active { color: var(--toeic) !important; font-weight: 700; }
 .primary-link.active::after {
   content: "";

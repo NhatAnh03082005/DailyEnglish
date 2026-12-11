@@ -185,5 +185,23 @@ if (importDir) {
   assert.equal((await detail(missingMedia.id)).status, "failed");
   assert.deepEqual(await libraries(), before);
   console.log("Missing manifest and media, source URL validation, safe retry and local imports verified.");
+
+  const swappedStudy4 = await loadSample("study4-sample-test");
+  swappedStudy4.sourceUrl = study4Package.sourceUrl;
+  swappedStudy4.test.exam = "IELTS";
+  swappedStudy4.test.track = "Academic";
+  await writeFile(join(importDir, "study4-import-test.json"), JSON.stringify(swappedStudy4), { flag: "wx" });
+  dolPackage.exercises[0].qualification = "TOEIC";
+  delete dolPackage.exercises[0].variant;
+  await writeFile(dolPath, JSON.stringify(dolPackage));
+
+  const [studyWrongExam, dolWrongExam] = await Promise.all([
+    stageMissing("study4-import-test"), stageMissing("dol-import-test"),
+  ]);
+  assert.match(studyWrongExam.error, /chỉ nhận đề TOEIC/);
+  assert.match(dolWrongExam.error, /chỉ nhận đề IELTS/);
+  assert.equal(studyWrongExam.draft, null);
+  assert.equal(dolWrongExam.draft, null);
+  console.log("Study4 rejected IELTS and DOL rejected TOEIC before staging.");
 }
 console.log("Study4 and DOL connector fixtures passed for single tests, collections, permissions and staging isolation.");

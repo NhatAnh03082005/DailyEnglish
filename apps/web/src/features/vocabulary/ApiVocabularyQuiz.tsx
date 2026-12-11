@@ -10,27 +10,29 @@ import { StudyStatus } from "./StudyPage";
 import { memory, modes, reviewDate, studyHref, vocabularyRoot, type WordFilters } from "./study-options";
 import { useStudyRequest } from "./use-study-request";
 
-type QuizProps = { exam: ExamType; filters: WordFilters; mode: VocabularyQuizMode; sessionId?: string; review: boolean };
+type QuizProps = { exam: ExamType; filters: WordFilters; mode: VocabularyQuizMode; sessionId?: string; review: boolean; setId?: string };
 
-export function ApiVocabularyQuiz({ exam, filters, mode, sessionId, review }: QuizProps) {
+export function ApiVocabularyQuiz({ exam, filters, mode, sessionId, review, setId }: QuizProps) {
   const router = useRouter();
   const [selected, setSelected] = useState<VocabularyQuizMode>(mode);
-  const start = () => router.push(`${studyHref("quiz", exam, filters, selected)}&session=${crypto.randomUUID()}`);
+  const start = () => router.push(`${studyHref("quiz", exam, filters, selected, setId)}&session=${crypto.randomUUID()}`);
   const primary = exam === "ielts" ? "btn-red" : "btn-primary";
-  return <main className={`study-page ${exam === "ielts" ? "ielts-exam" : ""}`}>
-    <div className="page-actions vocabulary-study-nav"><Link className="btn" href={`${vocabularyRoot}/${exam}`}>Về thư viện</Link></div>
+  return <div className={exam === "ielts" ? "ielts-exam" : undefined}>
+    <div className="page-actions vocabulary-study-nav"><Link className="btn" href={setId ? `${vocabularyRoot}/sets/${setId}` : `${vocabularyRoot}/${exam}`}>
+      {setId ? "Về bộ từ" : "Về thư viện"}</Link></div>
     {sessionId ? review ? <QuizReview sessionId={sessionId} primary={primary} /> :
-      <QuizSession key={sessionId} sessionId={sessionId} exam={exam} filters={filters} mode={mode} primary={primary} /> :
-      <section className="card quiz-card"><h1>Kiểm tra từ vựng {exam.toUpperCase()}</h1>
+      <QuizSession key={sessionId} sessionId={sessionId} exam={exam} filters={filters} mode={mode} primary={primary} setId={setId} /> :
+      <section className="card quiz-card"><h1>{setId ? `Ôn bộ từ ${exam.toUpperCase()}` : `Kiểm tra từ vựng ${exam.toUpperCase()}`}</h1>
+        {setId && <p>Các từ được đưa vào bài ôn sẽ được lưu vào thư viện cá nhân.</p>}
         <fieldset className="vocabulary-quiz-modes"><legend>Chọn dạng kiểm tra</legend>
           {Object.entries(modes).map(([value, [title, description]]) => <label key={value} className="quiz-option">
             <input type="radio" name="mode" value={value} checked={selected === value} onChange={() => setSelected(value as VocabularyQuizMode)} />
             <span><strong>{title}</strong><small>{description}</small></span>
           </label>)}
         </fieldset>
-        <button className={`btn ${primary}`} type="button" onClick={start}>Bắt đầu kiểm tra</button>
+        <button className={`btn ${primary}`} type="button" onClick={start}>{setId ? "Bắt đầu ôn" : "Bắt đầu kiểm tra"}</button>
       </section>}
-  </main>;
+  </div>;
 }
 
 function correctLabel(exercise: VocabularyQuizExercisesItem, result: VocabularyAnswerResult) {
@@ -51,10 +53,10 @@ function QuizReview({ sessionId, primary }: { sessionId: string; primary: string
   </section>;
 }
 
-function QuizSession({ sessionId, exam, filters, mode, primary }: Omit<QuizProps, "review" | "sessionId"> & { sessionId: string; primary: string }) {
+function QuizSession({ sessionId, exam, filters, mode, primary, setId }: Omit<QuizProps, "review" | "sessionId"> & { sessionId: string; primary: string }) {
   const { due, source, memoryStatus, reviewMistakes } = filters;
   const open = useCallback((options: RequestInit) => startVocabularyQuiz({ sessionId, exam, dueOnly: due ?? false,
-    source, memoryStatus, reviewMistakes, mode }, options), [exam, sessionId, due, source, memoryStatus, reviewMistakes, mode]);
+    source, memoryStatus, reviewMistakes, mode, setId }, options), [exam, sessionId, due, source, memoryStatus, reviewMistakes, mode, setId]);
   const loaded = useStudyRequest<VocabularyQuiz>(open, 201);
   const [results, setResults] = useState<Record<string, VocabularyAnswerResult>>({});
   const [next, setNext] = useState<number>();
@@ -64,10 +66,10 @@ function QuizSession({ sessionId, exam, filters, mode, primary }: Omit<QuizProps
   const firstUnanswered = exercises.findIndex(exercise => !answerFor(exercise));
   const index = next ?? (firstUnanswered === -1 ? exercises.length : firstUnanswered);
   const exercise = exercises[index];
-  const settings = studyHref("quiz", exam, filters, mode);
+  const settings = studyHref("quiz", exam, filters, mode, setId);
 
   if (!exercises.length) return <section className="card quiz-card"><h1>Chưa có từ cho dạng kiểm tra này</h1>
-    <p>Hãy lưu từ trong bài đã nộp hoặc chọn dạng kiểm tra và bộ lọc khác.</p>
+    <p>{setId ? "Hãy chọn một dạng kiểm tra khác cho bộ từ này." : "Hãy lưu từ trong bài đã nộp hoặc chọn dạng kiểm tra và bộ lọc khác."}</p>
     <div className="page-actions">
       <Link className="btn" href={settings}>Đổi dạng kiểm tra</Link>
       <Link className={`btn ${primary}`} href={studyHref("quiz", exam)}>Kiểm tra mọi từ đã lưu</Link>

@@ -1,4 +1,5 @@
 import os
+from uuid import UUID
 from pathlib import Path
 
 from . import dol, study4
@@ -26,7 +27,7 @@ def _validate_context(draft):
                     if assets.get(clip["audioId"]) != "audio/mpeg":
                         raise ValueError(f"{location} thiếu khai báo audio {clip['audioId']}.")
                     image_id = clip.get("imageId")
-                    if image_id is not None and assets.get(image_id) != "image/png":
+                    if image_id is not None and assets.get(image_id) not in ("image/png", "image/jpeg", "image/webp"):
                         raise ValueError(f"{location} thiếu khai báo ảnh {image_id}.")
                     if test["exam"] == "toeic" and part == 1 and image_id is None:
                         raise ValueError(f"{location} thiếu ảnh cho TOEIC Part 1.")
@@ -34,19 +35,35 @@ def _validate_context(draft):
                     raise ValueError(f"{location} thiếu passage.")
 
 
-def normalize(job, replay_snapshot=None):
+def normalize(job, replay_snapshot=None, *, captured_folder=None, study4_capture=False):
     connector, sample, kind = JOBS[job]
-    folder = ROOT / "connectors" if sample else Path(os.environ.get("ETL_IMPORT_DIR", "/imports"))
+    folder = ROOT / "connectors" if sample else captured_folder or Path(os.environ.get("ETL_IMPORT_DIR", "/imports"))
     media = ROOT / "media" if sample else folder / "media"
     try:
         if replay_snapshot is None and not sample and not media.resolve().is_relative_to(folder.resolve()):
             raise ValueError("Thư mục media nằm ngoài gói dữ liệu.")
 
         def decode(data):
-            draft, source_url = connector.decode(data, kind, sample, job)
+            options = {"allow_missing_transcript": True} if study4_capture else {}
+            draft, source_url = connector.decode(data, kind, sample, job, **options)
+            expected_exam = "toeic" if connector is study4 else "ielts"
+            if replay_snapshot is None and any(test["exam"] != expected_exam for test in draft["tests"]):
+                raise ValueError(f"Nguồn này chỉ nhận đề {expected_exam.upper()}.")
             _validate_context(draft)
             return draft, source_url
 
-        return practice_snapshot.normalize(folder / f"{job}.json", media, decode, connector.VERSION, replay_snapshot)
+        version = "study4-browser-v1" if study4_capture else connector.VERSION
+        return practice_snapshot.normalize(folder / f"{job}.json", media, decode, version, replay_snapshot)
     except ValueError as exc:
         raise ValueError(f"{connector.NAME} · {exc}") from exc
+
+
+def normalize_captured_study4(job):
+    root = Path(os.environ.get("ETL_IMPORT_DIR", "/imports")).resolve()
+    replay = job.get("replaySnapshot")
+    folder = None
+    if replay is None:
+        folder = root / "study4-crawl" / str(UUID(job["id"])) / str(UUID(job["study4CaptureId"]))
+        if not folder.resolve().is_relative_to(root):
+            raise ValueError("Thư mục dữ liệu Study4 không hợp lệ.")
+    return normalize("study4-import-test", replay, captured_folder=folder, study4_capture=True)

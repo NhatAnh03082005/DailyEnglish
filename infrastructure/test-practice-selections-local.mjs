@@ -48,10 +48,11 @@ async function checkScope(filter, count, minutes) {
   return started;
 }
 
-const toeic = { exam: "toeic" };
+const toeic = { exam: "toeic", collection: "dailyenglish" };
 await request(query({ ...toeic, scope: "full" }), 401);
 await request(query({ ...toeic, scope: "mini", skill: "listening", part: 7, questionCount: 25 }), 400, { cookie });
-const full = await checkScope({ ...toeic, scope: "full" }, 200, 120);
+const full = await checkScope({ ...toeic, scope: "full" }, 200, 50);
+assert.equal(full.toeicPhase, "listening");
 const byPart = [6, 25, 39, 30, 30, 16, 54];
 assert.deepEqual(byPart.map((_, index) => full.questions.filter(question => question.part === index + 1).length), byPart);
 assert.ok(full.questions.slice(0, 100).every(question => question.listening));
@@ -72,6 +73,34 @@ const image = await request(`/attempts/${full.id}/media/${clip.id}/image`, 206,
   { cookie, headers: { Range: "bytes=0-63" } });
 assert.equal(image.response.headers.get("content-type"), "image/png");
 await request(`/attempts/${reading.id}/media/${clip.id}/audio`, 404, { cookie });
+
+const fullPath = `/attempts/${full.id}`;
+const listeningAnswer = { questionId: full.questions[0].id, answer: "A", baseRevision: 0, clientMutationId: randomUUID() };
+await request(`${fullPath}/answers`, 200, { cookie, body: listeningAnswer });
+await request(`${fullPath}/complete-listening`, 404, { cookie: other, method: "POST" });
+await request(`/attempts/${listening.id}/complete-listening`, 400, { cookie, method: "POST" });
+let readingDeadline;
+for (let retry = 0; retry < 2; retry++) {
+  const { payload: advanced } = await request(`${fullPath}/complete-listening`, 200, { cookie, method: "POST" });
+  assert.equal(advanced.toeicPhase, "reading");
+  assert.equal(advanced.fullListeningClipId, undefined);
+  const remaining = Date.parse(advanced.expiresAt) - Date.parse(advanced.serverNow);
+  assert(remaining <= 70 * 60000 && remaining >= 70 * 60000 - 10000);
+  readingDeadline ??= advanced.expiresAt;
+  assert.equal(advanced.expiresAt, readingDeadline);
+  assert.deepEqual(advanced.answers, [{ questionId: listeningAnswer.questionId, answer: "A" }]);
+}
+const reopenedFull = await load(full.id);
+assert.equal(reopenedFull.toeicPhase, "reading");
+assert.equal(reopenedFull.expiresAt, readingDeadline);
+await request(`${fullPath}/answers`, 200, { cookie, body: listeningAnswer });
+const { payload: lockedListening } = await request(`${fullPath}/answers`, 409, { cookie,
+  body: { ...listeningAnswer, answer: "B", baseRevision: 1, clientMutationId: randomUUID() } });
+assert.equal(lockedListening.code, "listening_completed");
+await request(`${fullPath}/media/${clip.id}/audio`, 404, { cookie });
+await request(`${fullPath}/answers`, 200, { cookie, body: {
+  questionId: full.questions[100].id, answer: "B", baseRevision: 1, clientMutationId: randomUUID(),
+} });
 
 function checkCompleteGroups(source, selected) {
   const selectedIds = new Set(ids(selected));
@@ -105,9 +134,9 @@ const { payload: miniResult } = await request(`/attempts/${mini.id}/submit`, 200
 assert.equal(miniResult.totalCount, 10);
 
 for (const [filter, count, type] of [
-  [{ exam: "ielts", skill: "reading", track: "academic" }, 13, "matching-headings"],
-  [{ exam: "ielts", skill: "reading", track: "general" }, 13, "true-false-not-given"],
-  [{ exam: "ielts", skill: "listening" }, 10, "form-completion"],
+  [{ exam: "ielts", collection: "dailyenglish", skill: "reading", track: "academic" }, 13, "matching-headings"],
+  [{ exam: "ielts", collection: "dailyenglish", skill: "reading", track: "general" }, 13, "true-false-not-given"],
+  [{ exam: "ielts", collection: "dailyenglish", skill: "listening" }, 10, "form-completion"],
 ]) {
   const [test] = await catalog(filter);
   const source = await start(test);

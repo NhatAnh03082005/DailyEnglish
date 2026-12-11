@@ -1,0 +1,8 @@
+.blocks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.scroll { min-width: 0; overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 8px; }
+.scroll:focus-visible { outline: 2px solid var(--toeic); outline-offset: 2px; }
+.table { width: 100%; border-collapse: collapse; background: white; }
+.table caption { padding: 8px 10px; font-weight: 700; text-align: left; background: #f5f8fc; }
+.table :is(th, td) { padding: 9px 10px; border: 1px solid var(--line-strong); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.table .shortCell { white-space: nowrap; }
+.table th { color: var(--ink); background: #eef3fa; font-weight: 700; }

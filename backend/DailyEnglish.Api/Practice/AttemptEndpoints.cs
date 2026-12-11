@@ -11,6 +11,8 @@ namespace DailyEnglish.Api.Practice;
 
 internal static class AttemptEndpoints
 {
+    private const int ToeicListeningMinutes = 50;
+    private const int ToeicReadingMinutes = 70;
     public static void MapAttempts(this WebApplication app)
     {
         var routes = app.MapGroup("/api/attempts").WithTags("Practice").RequireAuthorization();
@@ -27,6 +29,8 @@ internal static class AttemptEndpoints
         routes.MapGet("/{attemptId:guid}", Read).WithName("getAttemptSnapshot").Produces<AttemptSnapshot>();
         writes.MapPost("/{attemptId:guid}/answers", Save).WithName("saveAnswer")
             .Produces<AnswerReceipt>().Produces<AnswerConflict>(409);
+        writes.MapPost("/{attemptId:guid}/complete-listening", CompleteListening).WithName("completeAttemptListening")
+            .Produces<AttemptSnapshot>();
         writes.MapPost("/{attemptId:guid}/submit", Submit).WithName("submitAttempt").Produces<AttemptResult>();
         routes.MapGet("/{attemptId:guid}/result", ReadResult).WithName("getAttemptResult").Produces<AttemptResult>();
         routes.MapGet("/{attemptId:guid}/mistakes", ReadMistakes).WithName("listAttemptMistakes").Produces<Mistake[]>();
@@ -35,8 +39,8 @@ internal static class AttemptEndpoints
         routes.MapGet("/{attemptId:guid}/transcripts", ReadTranscripts).WithName("listListeningTranscripts").Produces<ListeningTranscript[]>();
         routes.MapGet("/{attemptId:guid}/media/{clipId:guid}/{kind}", ReadMedia)
             .WithName("getListeningMedia")
-            .Produces(200, contentType: "audio/mpeg", additionalContentTypes: ["image/png"])
-            .Produces(206, contentType: "audio/mpeg", additionalContentTypes: ["image/png"]);
+            .Produces(200, contentType: "audio/mpeg", additionalContentTypes: ["image/png", "image/jpeg", "image/webp"])
+            .Produces(206, contentType: "audio/mpeg", additionalContentTypes: ["image/png", "image/jpeg", "image/webp"]);
     }
 
     internal static Guid Viewer(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -109,7 +113,8 @@ internal static class AttemptEndpoints
         if (request.Target is { } target && (scoring is null || !scoring.Accepts(target)))
             return Error(400, "invalid_target", "Mục tiêu không hợp lệ với thang điểm của đề.");
 
-        var minutes = request.Mode == "simulation" ? selection?.Minutes(version, count) ?? version.SuggestedMinutes : request.TimeLimitMinutes;
+        var minutes = selection?.Scope == "full" ? null :
+            request.Mode == "simulation" ? selection?.Minutes(version, count) ?? version.SuggestedMinutes : request.TimeLimitMinutes;
         var attempt = new Attempt
         {
             Id = Guid.NewGuid(), UserId = viewer, TestVersionId = version.Id, TestVersion = version,
@@ -135,8 +140,12 @@ internal static class AttemptEndpoints
     private static Task<IResult> Save(Guid attemptId, SaveAnswerRequest request, ClaimsPrincipal user, CatalogDbContext db, CancellationToken ct) =>
         WithAttempt(db, attemptId, user, async attempt =>
         {
-            var question = Questions(attempt).SingleOrDefault(x => x.Id == request.QuestionId);
-            var validated = question is null ? null : AnswerRules.Validate(question, request.Answer);
+            var questions = Questions(attempt);
+            var question = questions.SingleOrDefault(x => x.Id == request.QuestionId);
+            var group = IeltsChoiceGroup.Find(attempt, questions).FirstOrDefault(x => x.Questions.Any(q => q.Id == request.QuestionId));
+            var isGroupAnswer = group?.Id == request.QuestionId && IeltsChoiceGroup.IsEncoded(request.Answer);
+            var validated = isGroupAnswer ? group!.Validate(request.Answer!) :
+                question is null ? null : AnswerRules.Validate(question, request.Answer, allowClear: attempt.TestVersion.PracticeTest.Exam == "ielts");
             if (request.ClientMutationId == Guid.Empty || request.BaseRevision < 0 || request.BaseRevision > attempt.Revision ||
                 validated is null)
                 return Error(400, "invalid_answer", "Đáp án hoặc phiên bản không hợp lệ.");
@@ -153,9 +162,27 @@ internal static class AttemptEndpoints
                 return attempt.ExpiresAt is { } deadline && attempt.SubmittedAt == deadline
                     ? Conflict(attempt, "attempt_expired", "Bài đã hết giờ.")
                     : Conflict(attempt, "attempt_locked", "Bài đã nộp.");
+            if (question!.Part is >= 1 and <= 4 && UsesToeicPhases(attempt))
+            {
+                if (attempt.ListeningCompletedAt != null)
+                    return Conflict(attempt, "listening_completed", "Phần Listening đã hoàn thành.");
+                if (DatabaseNow() >= ToeicListeningDeadline(attempt))
+                    return Conflict(attempt, "listening_expired", "Phần Listening đã hết giờ.");
+            }
 
             var answer = await db.AttemptAnswers.FindAsync([attemptId, request.QuestionId], ct);
-            if (answer != null && answer.Revision > request.BaseRevision && answer.Answer != validated)
+            if (group is not null)
+            {
+                var ids = group.Questions.Select(q => q.Id).ToArray();
+                var rows = await db.AttemptAnswers.Where(x => x.AttemptId == attemptId && ids.Contains(x.QuestionId)).ToArrayAsync(ct);
+                var stored = rows.ToDictionary(x => x.QuestionId, x => x.Answer);
+                var storedGroup = IeltsChoiceGroup.Encode(group.Selected(stored));
+                if (isGroupAnswer && rows.Any(x => x.Revision > request.BaseRevision) && storedGroup != validated)
+                    return Conflict(attempt, "answer_conflict", "Nhóm đáp án đã được sửa ở phiên khác.", new(group.Id, storedGroup));
+                if (!isGroupAnswer && IeltsChoiceGroup.IsEncoded(stored.GetValueOrDefault(group.Id)))
+                    return Conflict(attempt, "answer_conflict", "Nhóm đáp án đã được lưu chung. Hãy chọn lại trong nhóm.", new(group.Id, storedGroup));
+            }
+            if (!isGroupAnswer && answer != null && answer.Revision > request.BaseRevision && answer.Answer != validated)
                 return Conflict(attempt, "answer_conflict", "Câu này đã được sửa ở phiên khác.", new(answer.QuestionId, answer.Answer));
 
             if (answer?.Answer != validated)
@@ -170,6 +197,23 @@ internal static class AttemptEndpoints
             db.AnswerMutations.Add(receipt);
             await db.SaveChangesAsync(ct);
             return Results.Ok(new AnswerReceipt(receipt.ClientMutationId, receipt.Revision, receipt.SavedAt));
+        }, ct);
+
+    private static Task<IResult> CompleteListening(Guid attemptId, ClaimsPrincipal user, CatalogDbContext db, CancellationToken ct) =>
+        WithAttempt(db, attemptId, user, async attempt =>
+        {
+            if (!UsesToeicPhases(attempt))
+                return Error(400, "invalid_phase", "Chỉ bài TOEIC toàn bài mới có bước chuyển phần thi.");
+
+            await FinalizeIfExpired(db, attempt, ct);
+            if (attempt.SubmittedAt == null && attempt.ListeningCompletedAt == null)
+            {
+                var completedAt = DatabaseNow();
+                attempt.ListeningCompletedAt = completedAt;
+                attempt.ExpiresAt = completedAt.AddMinutes(ToeicReadingMinutes);
+                await db.SaveChangesAsync(ct);
+            }
+            return Results.Ok(await Snapshot(db, attempt, ct));
         }, ct);
 
     private static Task<IResult> Submit(Guid attemptId, HttpContext context, CatalogDbContext db, CancellationToken ct)
@@ -206,12 +250,18 @@ internal static class AttemptEndpoints
         {
             await FinalizeIfExpired(db, attempt, ct);
             if (attempt.SubmittedAt == null) return Error(409, "attempt_in_progress", "Bài chưa được nộp.");
+            var questions = Questions(attempt);
+            var groups = IeltsChoiceGroup.Find(attempt, questions);
+            var groupByQuestion = groups.SelectMany(group => group.Questions.Select(q => (q.Id, group)))
+                .ToDictionary(x => x.Id, x => x.group);
             var answers = await Answers(db, attempt.Id, ct);
+            IeltsChoiceGroup.Expand(groups, answers);
             var saved = await db.LearnerWords.Where(x => x.UserId == attempt.UserId && x.Exam == attempt.TestVersion.PracticeTest.Exam)
                 .Select(x => x.Lemma).ToHashSetAsync(ct);
             var review = new List<Mistake>();
-            foreach (var (question, index) in Questions(attempt).Select((question, index) => (question, index)))
+            foreach (var (question, index) in questions.Select((question, index) => (question, index)))
             {
+                var group = groupByQuestion.GetValueOrDefault(question.Id);
                 var selected = answers.GetValueOrDefault(question.Id);
                 var isCorrect = AnswerRules.IsCorrect(question, selected);
                 if (mistakesOnly && isCorrect) continue;
@@ -219,10 +269,14 @@ internal static class AttemptEndpoints
                 var typed = AnswerRules.IsCompletion(question.QuestionType);
                 var correct = typed ? string.Join(" / ", question.AcceptedAnswers!) : question.CorrectLabel!;
                 var selectedText = typed ? selected : question.Options.SingleOrDefault(x => x.Label == selected)?.Text;
-                review.Add(new(question.Id, index + 1, question.Prompt, string.IsNullOrEmpty(selected) ? null : selected, correct,
+                review.Add(new(question.Id, QuestionOrder(attempt, question, index), group?.Prompt ?? question.Prompt,
+                    string.IsNullOrEmpty(selected) ? null : selected, correct,
                     question.Explanation, selectedText, typed ? correct : question.Options.Single(x => x.Label == correct).Text, lemma,
                     lemma is not null && saved.Contains(lemma), ReadingPassage.From(question.Passage), isCorrect,
-                    question.Options.OrderBy(x => x.Label).Select(x => new QuestionOption(x.Label, x.Label, x.Text)).ToArray()));
+                    (group?.Options ?? question.Options.OrderBy(x => x.Label).ToArray())
+                        .Select(x => new QuestionOption(x.Label, x.Label, x.Text)).ToArray(),
+                    question.ListeningClip is { HasImage: true } image ? image.Id : null,
+                    question.Part, question.SourceGroup, question.SourceDirections));
             }
             if (mistakesOnly) return Results.Ok(review.ToArray());
             var now = DateTimeOffset.UtcNow;
@@ -248,8 +302,10 @@ internal static class AttemptEndpoints
                 !await FinalizeIfExpired(db, active, ct))
                 return Results.Created($"/api/attempts/{id}", await Snapshot(db, active, ct));
 
+            var questions = Questions(source);
             var answers = await Answers(db, source.Id, ct);
-            var questionIds = Questions(source).Where(x => !AnswerRules.IsCorrect(x, answers.GetValueOrDefault(x.Id)))
+            IeltsChoiceGroup.Expand(IeltsChoiceGroup.Find(source, questions), answers);
+            var questionIds = questions.Where(x => !AnswerRules.IsCorrect(x, answers.GetValueOrDefault(x.Id)))
                 .Select(x => x.Id).ToArray();
             if (questionIds.Length == 0) return Error(409, "no_mistakes", "Bài này không có câu sai hoặc bỏ trống.");
             if (request.TargetCorrect > questionIds.Length)
@@ -272,10 +328,19 @@ internal static class AttemptEndpoints
             await FinalizeIfExpired(db, attempt, ct);
             if (attempt.SubmittedAt == null) return Error(409, "attempt_in_progress", "Transcript mở sau khi nộp bài.");
 
-            var clips = Questions(attempt).Select((question, index) => new { question.ListeningClip, Order = index + 1 })
+            if (attempt.TestVersion.PracticeTest is { Exam: "ielts", Skill: not "listening" })
+                return Results.Ok(Array.Empty<ListeningTranscript>());
+
+            var clips = Questions(attempt).Select((question, index) => new { question.ListeningClip, Order = QuestionOrder(attempt, question, index) })
                 .Where(question => question.ListeningClip is not null).GroupBy(question => question.ListeningClip!)
-                .Select(group => new ListeningTranscript(group.Key.Id, group.Key.HasImage,
-                    group.Select(question => question.Order).ToArray(), group.Key.Transcript, group.Key.Title));
+                .Select(group =>
+                {
+                    var clip = group.Key;
+                    var automatic = clip.Transcript.Length == 0 ? clip.AutomaticTranscript : null;
+                    return new ListeningTranscript(clip.Id, clip.HasImage,
+                        group.Select(question => question.Order).ToArray(), automatic ?? clip.Transcript,
+                        automatic is not null, clip.Title);
+                });
             return Results.Ok(clips.ToArray());
         }, ct);
 
@@ -284,16 +349,32 @@ internal static class AttemptEndpoints
     {
         if (kind is not ("audio" or "image")) return Results.NotFound();
         var viewer = Viewer(user);
+        var fullTestKey = new PracticeSelection("full").Key();
+        var latestListeningStart = DatabaseNow().AddMinutes(-ToeicListeningMinutes);
         var versionId = await db.Attempts.AsNoTracking().Where(attempt =>
             attempt.Id == attemptId && attempt.UserId == viewer &&
+            (attempt.ListeningCompletedAt == null || attempt.SubmittedAt != null) &&
+            (kind != "audio" || attempt.SelectionKey != fullTestKey || attempt.SubmittedAt != null || attempt.StartedAt > latestListeningStart) &&
+            ((kind == "audio" && attempt.SelectionKey == fullTestKey && attempt.SourceAttemptId == null &&
+                attempt.TestVersion.FullListeningClipId == clipId) ||
             attempt.TestVersion.Questions.Any(question => question.ListeningClipId == clipId &&
                 (kind == "audio" || question.ListeningClip!.HasImage) &&
-                (attempt.QuestionIds == null || attempt.QuestionIds.Contains(question.Id))))
+                (attempt.QuestionIds == null || attempt.QuestionIds.Contains(question.Id)))))
             .Select(attempt => (Guid?)attempt.TestVersionId).SingleOrDefaultAsync(ct);
         if (versionId is null) return Results.NotFound();
         var contentType = kind == "audio" ? "audio/mpeg" : "image/png";
         var imported = await db.Set<EtlPublishedMedia>().FindAsync([versionId.Value, clipId, kind], ct);
-        if (imported is not null) return await media.Serve(imported.ObjectKey, imported.Sha256, imported.Size, contentType, ct);
+        if (imported is not null)
+        {
+            if (kind == "image")
+                contentType = Path.GetExtension(imported.ObjectKey) switch
+                {
+                    ".jpg" => "image/jpeg",
+                    ".webp" => "image/webp",
+                    _ => "image/png",
+                };
+            return await media.Serve(imported.ObjectKey, imported.Sha256, imported.Size, contentType, ct);
+        }
 
         var extension = kind == "audio" ? "mp3" : "png";
         var file = Path.Combine(ListeningSeed.AssetDirectory, $"{clipId:D}.{extension}");
@@ -336,6 +417,20 @@ internal static class AttemptEndpoints
     {
         var answers = await Answers(db, attempt.Id, ct);
         var questions = Questions(attempt);
+        var groups = IeltsChoiceGroup.Find(attempt, questions);
+        foreach (var group in groups)
+        {
+            if (IeltsChoiceGroup.IsEncoded(answers.GetValueOrDefault(group.Id))) continue;
+            var choices = group.Selected(answers);
+            if (choices.Length == 0) continue;
+            // Freeze the migrated selection only when an open attempt is first graded.
+            var packed = IeltsChoiceGroup.Encode(choices);
+            var anchor = await db.AttemptAnswers.FindAsync([attempt.Id, group.Id], ct);
+            if (anchor is null) db.AttemptAnswers.Add(new(attempt.Id, group.Id, packed, attempt.Revision));
+            else db.Entry(anchor).CurrentValues.SetValues(anchor with { Answer = packed });
+            answers[group.Id] = packed;
+        }
+        IeltsChoiceGroup.Expand(groups, answers);
         var test = attempt.TestVersion.PracticeTest;
         var listeningTotal = 0;
         var listeningCorrect = 0;
@@ -392,21 +487,41 @@ internal static class AttemptEndpoints
     private static Task<Dictionary<Guid, string>> Answers(CatalogDbContext db, Guid id, CancellationToken ct) =>
         db.AttemptAnswers.Where(x => x.AttemptId == id).ToDictionaryAsync(x => x.QuestionId, x => x.Answer, ct);
 
+    private static bool UsesToeicPhases(Attempt attempt) => attempt.SourceAttemptId is null &&
+        attempt.TestVersion.PracticeTest.Exam == "toeic" && PracticeSelection.Read(attempt.SelectionKey)?.Scope == "full";
+
+    // Listening expiry locks that section. The attempt expiry starts when Reading starts.
+    private static DateTimeOffset ToeicListeningDeadline(Attempt attempt) => attempt.StartedAt.AddMinutes(ToeicListeningMinutes);
+
     private static async Task<AttemptSnapshot> Snapshot(CatalogDbContext db, Attempt attempt, CancellationToken ct)
     {
         var answers = await Answers(db, attempt.Id, ct);
         var test = attempt.TestVersion.PracticeTest;
-        var questions = Questions(attempt).Select((x, index) => new AttemptQuestion(
-            x.Id, index + 1, x.Prompt, x.Options.OrderBy(option => option.Label)
+        var phase = UsesToeicPhases(attempt) ? attempt.ListeningCompletedAt == null ? "listening" : "reading" : null;
+        var selected = Questions(attempt);
+        var groups = IeltsChoiceGroup.Find(attempt, selected).SelectMany(group => group.Questions.Select(q => (q.Id, group)))
+            .ToDictionary(x => x.Id, x => x.group);
+        var questions = selected.Select((x, index) =>
+        {
+            var group = groups.GetValueOrDefault(x.Id);
+            return new AttemptQuestion(x.Id, QuestionOrder(attempt, x, index), group?.Prompt ?? x.Prompt,
+                (group?.Options ?? x.Options.OrderBy(option => option.Label).ToArray())
                 .Select(option => new QuestionOption(option.Label, option.Label,
                     test.Exam == "toeic" && (x.Part ?? test.Part) is 1 or 2 ? "" : option.Text)).ToArray(),
             ReadingPassage.From(x.Passage), x.ListeningClip is { } clip ? new ListeningClip(clip.Id, clip.HasImage, clip.Title) : null,
-            x.QuestionType, x.MaxWords, x.Part)).ToArray();
+                x.QuestionType, x.MaxWords, x.Part, group is null ? null : new ChoiceGroup(group.Id, group.Questions.Length),
+                x.SourceGroup, x.SourceDirections);
+        }).ToArray();
+        var expiresAt = phase == "listening" && attempt.SubmittedAt == null ? ToeicListeningDeadline(attempt) : attempt.ExpiresAt;
         return new(attempt.Id, attempt.SubmittedAt == null ? "in_progress" : "submitted", attempt.Revision, attempt.TargetCorrect,
-            attempt.StartedAt, attempt.ExpiresAt, DateTimeOffset.UtcNow, attempt.Mode, Summary(attempt), questions,
+            attempt.StartedAt, expiresAt, DateTimeOffset.UtcNow, attempt.Mode, Summary(attempt), questions,
             answers.Select(entry => new SavedAnswer(entry.Key, entry.Value)).ToArray(),
-            Target(attempt), PracticeScoring.ByVersion(attempt.ScoreVersion)?.Reference(), attempt.SourceAttemptId);
+            Target(attempt), PracticeScoring.ByVersion(attempt.ScoreVersion)?.Reference(), attempt.SourceAttemptId,
+            phase == "listening" ? attempt.TestVersion.FullListeningClipId : null, phase);
     }
+
+    private static int QuestionOrder(Attempt attempt, PracticeQuestion question, int index) =>
+        attempt.SourceAttemptId is not null && attempt.TestVersion.PracticeTest.Exam == "ielts" ? question.Position : index + 1;
 
     private static PracticeTestSummary Summary(Attempt attempt)
     {

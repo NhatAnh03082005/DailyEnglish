@@ -9,6 +9,10 @@
 .waveform i.played { background: #70a2ff; }
 .listening-media { min-width: 0; }
 .listening-media audio { width: 100%; display: block; }
+.listening-media--compact audio { height: 40px; border: 1px solid #bfd5fa; border-radius: 999px; background: #fff; color-scheme: light; }
+.listening-media--compact audio::-webkit-media-controls-enclosure { background: #fff; }
+.listening-media--compact p { margin: 6px 0 0; }
+.listening-media--compact img { margin-top: 8px; }
 .listening-media .audio-card h3 { margin: 0 0 12px; }
 .listening-media .audio-card p { margin: 10px 0 0; }
 .listening-media img { width: 100%; height: auto; display: block; border-radius: var(--radius); }

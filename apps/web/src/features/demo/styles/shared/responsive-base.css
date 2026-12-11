@@ -15,7 +15,7 @@
   .topbar .searchbox, .sidebar, .top-stat.streak { display: none; }
   .brand { font-size: 18px; }
   .page { padding: calc(var(--header-h) + 20px) 16px 92px; }
-  .mobile-nav { position: fixed; display: grid; grid-template-columns: repeat(5,1fr); z-index: 40; left: 12px; right: 12px; bottom: 10px; min-height: 64px; padding: 6px; background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 38px rgba(26,37,61,.18); backdrop-filter: blur(12px); }
+  .mobile-nav { position: fixed; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); z-index: 40; left: 12px; right: 12px; bottom: 10px; min-height: 64px; padding: 6px; background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 38px rgba(26,37,61,.18); backdrop-filter: blur(12px); }
   .mobile-link { border: 0; background: none; border-radius: 12px; color: #7f8999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 9px; font-weight: 700; }
   .mobile-link.active { background: var(--toeic-soft); color: var(--toeic); }
   .action-panel, .grid-3, .grid-2, .admin-overview { grid-template-columns: 1fr; }

@@ -27,7 +27,7 @@ def store_wikibooks_snapshot(raw):
     return _store(raw, key, digest, "application/json")
 
 
-MAX_SNAPSHOT_BYTES = 24 * 1024 * 1024
+MAX_SNAPSHOT_BYTES = 192 * 1024 * 1024
 
 
 def store_v2_object(raw, folder, suffix, content_type):

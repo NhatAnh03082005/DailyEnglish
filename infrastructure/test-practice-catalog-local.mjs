@@ -75,14 +75,15 @@ await bookmark(test, false);
 await bookmark(test, false);
 assert.equal((await list({ ...toeic, savedOnly: true })).length, 0);
 
-const reading = (await list({ exam: "toeic", part: "6" }))[0];
+const readingSample = { exam: "toeic", part: "6", collection: "dailyenglish" };
+const [reading] = await list(readingSample);
 const source = await start(reading);
 await request(path(source) + "/review", 401);
 await request(path(source) + "/review", 404, { cookie: other });
 await request(path(source) + "/review", 409, { cookie });
 const setup = { targetCorrect: 2, timeLimitMinutes: 10 };
 assert.equal((await retry(source, setup, 409)).code, "attempt_in_progress");
-assert.ok((await list({ exam: "toeic", part: "6", status: "in_progress" })).some(x => x.activeAttemptId === source.id));
+assert.ok((await list({ ...readingSample, status: "in_progress" })).some(x => x.activeAttemptId === source.id));
 const saved = await save(source, 0, "B");
 await save(source, 1, "A", saved.serverRevision);
 const submitted = await submit(source);
@@ -104,7 +105,7 @@ assert.equal((await review(source)).activeRetryId, redo.id);
 assert.deepEqual(redo.questions.map(x => x.id), source.questions.slice(1).map(x => x.id));
 assert.deepEqual(redo.questions[0].passage, source.questions[0].passage);
 assert.deepEqual(redo.answers, []);
-assert.equal((await list({ exam: "toeic", part: "6", status: "completed" }))[0].latestAttemptId, source.id);
+assert.equal((await list({ ...readingSample, status: "completed" }))[0].latestAttemptId, source.id);
 await request(path(redo) + "/answers", 400, { cookie, body: {
   questionId: source.questions[0].id, answer: "B", clientMutationId: randomUUID(), baseRevision: 0,
 } });
@@ -119,12 +120,12 @@ assert.equal(result.totalCount, 3);
 assert.equal(result.awardedXp, 0);
 assert.equal(result.targetMet, true);
 assert.deepEqual((await request(path(source) + "/result", 200, { cookie })).result, submitted);
-assert.equal((await list({ exam: "toeic", part: "6", status: "completed" }))[0].latestAttemptId, source.id);
+assert.equal((await list({ ...readingSample, status: "completed" }))[0].latestAttemptId, source.id);
 const { result: history } = await request("/progress/activities?kind=attempt", 200, { cookie });
 assert.match(history.items.find(x => x.id === result.attemptId).title, /^Luyện lại câu sai/);
 assert.ok(history.items.some(x => x.id === source.id));
 
-const audioTest = (await list({ exam: "ielts", skill: "listening", part: "1" }))[0];
+const [audioTest] = await list({ exam: "ielts", skill: "listening", part: "1", collection: "dailyenglish" });
 const audioSource = await start(audioTest);
 await save(audioSource, 0, sections[0].questions[0].accepted[0]);
 await submit(audioSource);
@@ -135,7 +136,7 @@ const { response: audio } = await request(media, 206, { cookie, headers: { Range
 assert.equal((await audio.arrayBuffer()).byteLength, 64);
 await request(media, 404, { cookie: other });
 await request(path(audioRetry) + "/review", 409, { cookie });
-const perfectSample = (await list({ exam: "toeic", part: "1" }))[0];
+const [perfectSample] = await list({ exam: "toeic", part: "1", collection: "dailyenglish" });
 const perfect = await start(perfectSample);
 await save(perfect, 0, "B");
 await submit(perfect);

@@ -15,8 +15,9 @@ internal sealed class LearnerWord
     public string Meaning { get; init; } = "";
     public string Phonetic { get; init; } = "";
     public string Context { get; init; } = "";
-    public Guid SourceAttemptId { get; init; }
-    public Guid SourceQuestionId { get; init; }
+    public Guid? SourceAttemptId { get; init; }
+    public Guid? SourceQuestionId { get; init; }
+    public Guid? SourceSetId { get; init; }
     public string SourceTitle { get; init; } = "";
     public string? EntryLemma { get; init; }
     public VocabularyEntry? Entry { get; init; }
@@ -39,6 +40,7 @@ internal sealed record WordQuiz(Guid Id, Guid UserId, string Exam, bool DueOnly)
     public string? Source { get; init; }
     public string? MemoryStatus { get; init; }
     public bool ReviewMistakes { get; init; }
+    public Guid? SetId { get; init; }
     public DateTimeOffset? StartedAt { get; init; }
 }
 
@@ -88,6 +90,7 @@ internal static class VocabularyMapping
             });
             entry.HasKey(x => x.Id);
             entry.Property(x => x.Kind).HasMaxLength(12);
+            entry.Property(x => x.ContextMeaning).HasMaxLength(400);
             entry.HasIndex(x => new { x.TestVersionId, x.QuestionId, x.Segment, x.EntryLemma })
                 .IsUnique().HasFilter("\"QuestionId\" IS NOT NULL");
             entry.HasIndex(x => new { x.TestVersionId, x.PassageId, x.Segment, x.EntryLemma })
@@ -110,6 +113,7 @@ internal static class VocabularyMapping
             entry.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
             entry.HasOne<Attempt>().WithMany().HasForeignKey(x => x.SourceAttemptId).OnDelete(DeleteBehavior.Restrict);
             entry.HasOne<PracticeQuestion>().WithMany().HasForeignKey(x => x.SourceQuestionId).OnDelete(DeleteBehavior.Restrict);
+            entry.HasOne<VocabularySet>().WithMany().HasForeignKey(x => x.SourceSetId).OnDelete(DeleteBehavior.Restrict);
             entry.HasOne(x => x.Entry).WithMany().HasForeignKey(x => x.EntryLemma).OnDelete(DeleteBehavior.Restrict);
             entry.HasOne(x => x.SourceOccurrence).WithMany().HasForeignKey(x => x.SourceOccurrenceId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -118,6 +122,7 @@ internal static class VocabularyMapping
             entry.ToTable("word_quizzes");
             entry.HasKey(x => x.Id);
             entry.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            entry.HasOne<VocabularySet>().WithMany().HasForeignKey(x => x.SetId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<WordExercise>(entry =>
         {
@@ -140,13 +145,15 @@ internal static class PartFiveGlossary
 
 internal sealed record SaveWordRequest(string? Lemma, string? Exam, Guid SourceAttemptId, Guid SourceQuestionId,
     Guid? SourceOccurrenceId = null);
+internal sealed record SavePublishedWordRequest(Guid OccurrenceId);
 internal sealed record SavedWord(Guid Id, string Lemma, string Exam, string Meaning, string Phonetic, string Context,
-    Guid SourceAttemptId, Guid SourceQuestionId, string SourceTitle, string MemoryStatus, DateTimeOffset DueAt, bool IsDue,
+    Guid? SourceAttemptId, Guid? SourceQuestionId, string SourceTitle, string MemoryStatus, DateTimeOffset DueAt, bool IsDue,
     bool FromMistake, int CorrectCount, int IncorrectCount,
     string? SourceKind = null, Guid? SourceOccurrenceId = null, Guid? TestVersionId = null, int? Frequency = null,
-    string? Definition = null, string? PartOfSpeech = null, string? Example = null, string? PronunciationUrl = null);
+    string? Definition = null, string? PartOfSpeech = null, string? Example = null, string? PronunciationUrl = null,
+    Guid? SourceSetId = null);
 internal sealed record CreateWordQuiz(Guid SessionId, string? Exam, bool DueOnly, string? Mode = null,
-    string? Source = null, string? MemoryStatus = null, bool ReviewMistakes = false);
+    string? Source = null, string? MemoryStatus = null, bool ReviewMistakes = false, Guid? SetId = null);
 internal sealed record WordQuizView(Guid Id, string Exam, string Mode, WordExerciseView[] Exercises);
 internal sealed record WordExerciseView(Guid ExerciseId, Guid WordId, string? Lemma, string? Phonetic, string[] Options,
     string? Prompt, string? AudioUrl, WordAnswerResult? Result);

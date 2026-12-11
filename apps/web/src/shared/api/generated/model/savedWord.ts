@@ -17,8 +17,12 @@ export interface SavedWord {
   meaning: string;
   phonetic: string;
   context: string;
-  sourceAttemptId: string;
-  sourceQuestionId: string;
+  /** @nullable */
+  sourceAttemptId: string | null;
+  /** @nullable */
+  sourceQuestionId: string | null;
+  /** @nullable */
+  sourceSetId?: string | null;
   sourceTitle: string;
   sourceKind?: SavedWordSourceKind;
   /** @nullable */

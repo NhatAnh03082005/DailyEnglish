@@ -9,7 +9,7 @@
 export interface SaveAnswerRequest {
   questionId: string;
   /**
-     * Mã lựa chọn hoặc câu trả lời cho câu điền từ. Chuỗi rỗng xóa câu điền từ.
+     * Mã lựa chọn, câu điền từ hoặc mảng JSON các mã lựa chọn gửi theo ID nhóm. Chuỗi rỗng xóa câu điền từ. Mảng rỗng xóa lựa chọn của nhóm.
      * @maxLength 120
      */
   answer: string;

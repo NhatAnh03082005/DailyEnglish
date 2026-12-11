@@ -28,4 +28,5 @@ export interface VocabularySetWord {
   testVersionId: string;
   versionNumber: number;
   sourceTitle: string;
+  hasAudio?: boolean;
 }

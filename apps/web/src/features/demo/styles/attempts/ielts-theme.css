@@ -12,11 +12,27 @@
 }
 .ielts-exam .answer.selected { border-color: var(--ielts); background: var(--ielts-soft); }
 .ielts-exam .answer.selected .answer-key { background: var(--ielts); color: white; }
+.ielts-exam .question-count { color: var(--ielts); }
 .completion-answer { max-width: 420px; }
 .completion-answer .btn { justify-self: start; }
+.completion-table-text { white-space: pre-line; overflow-wrap: anywhere; }
+.completion-table-scroll { overflow-x: auto; }
+.completion-table { width: 100%; margin-block: 12px; border-collapse: collapse; table-layout: fixed; }
+.completion-table :is(td, th) { padding: 8px; border: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; white-space: pre-line; }
+.completion-table th { text-align: left; }
+.completion-table td:first-child { font-weight: 700; }
 .reading-question-picker { display: none; }
 .listening-part-picker { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1180px; margin: 0 auto 14px; }
 @media (max-width: 900px) {
   .reading-question-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .reading-question-picker select {
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    color: inherit;
+    background: white;
+  }
 }
 

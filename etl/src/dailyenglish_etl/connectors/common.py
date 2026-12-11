@@ -41,9 +41,9 @@ def items(data, key, location, *, allow_empty=False):
     return value
 
 
-def strings(data, key, location):
+def strings(data, key, location, *, allow_empty=False):
     return [text({"value": item}, "value", f"{location}.{key}[{index}]")
-            for index, item in enumerate(items(data, key, location), 1)]
+            for index, item in enumerate(items(data, key, location, allow_empty=allow_empty), 1)]
 
 
 def mapped(data, key, location, values):
@@ -60,7 +60,7 @@ def test_details(exam, skill, data, track_key, location):
     return {"exam": exam, "skill": skill, **({"track": track} if track else {})}
 
 
-def context(data, location, passage_key, listening_key, audio_key, image_key, transcript_key):
+def context(data, location, passage_key, listening_key, audio_key, image_key, transcript_key, *, allow_missing_transcript=False):
     if passage_key in data and listening_key in data:
         raise ValueError(f"{location} chứa cả passage và bản nghe.")
     if passage_key in data:
@@ -69,7 +69,8 @@ def context(data, location, passage_key, listening_key, audio_key, image_key, tr
         return {}
     recording = data[listening_key]
     clip = f"{location}.{listening_key}"
-    listening = {"audioId": token(recording, audio_key, clip), "transcript": strings(recording, transcript_key, clip)}
+    listening = {"audioId": token(recording, audio_key, clip),
+                 "transcript": strings(recording, transcript_key, clip, allow_empty=allow_missing_transcript)}
     if image_key in recording:
         listening["imageId"] = token(recording, image_key, clip)
     return {"listening": listening}

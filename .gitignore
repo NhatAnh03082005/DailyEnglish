@@ -1,3 +1,4 @@
 /.local/
+/etl/collector/node_modules/
 /etl/imports/*
 !/etl/imports/README.md

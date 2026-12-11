@@ -32,7 +32,7 @@ Phiên bản đầu phải hỗ trợ đầy đủ:
 - Đặt target, chấm điểm, xem câu sai và làm lại câu sai.
 - Học từ vựng từ câu hỏi, passage và transcript.
 - Điểm thưởng, thú cưng, vật phẩm và bảng xếp hạng.
-- ETL thủ công từ Study4 và DOL Tự Học.
+- ETL thủ công từ Study4 cho TOEIC và DOL Tự Học cho IELTS.
 
 IELTS Writing và Speaking chưa thuộc phạm vi triển khai của phiên bản đầu.
 
@@ -125,8 +125,8 @@ DailyEnglish/
 
 ### 4.4. ETL và trang quản trị
 
-- Study4 Connector.
-- DOL Connector.
+- Study4 Connector cho TOEIC Reading và Listening.
+- DOL Connector cho IELTS Reading và Listening.
 - Lưu raw snapshot.
 - Chuẩn hóa dữ liệu hai nguồn.
 - Kiểm tra cấu trúc đề.
@@ -397,7 +397,7 @@ Một chức năng chỉ được xem là hoàn thành khi:
 
 DailyEnglish được xem là hoàn thành giai đoạn đầu khi:
 
-1. Admin nhập và xuất bản được đề từ Study4 và DOL.
+1. Admin nhập và xuất bản được đề TOEIC từ Study4 và đề IELTS từ DOL Tự Học.
 2. Người dùng luyện được TOEIC Part 1–7 và full test.
 3. Người dùng luyện được IELTS Listening, Academic Reading và General Training Reading.
 4. Target, chấm điểm, lịch sử và sửa câu sai hoạt động chính xác.

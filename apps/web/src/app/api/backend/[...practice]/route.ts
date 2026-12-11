@@ -9,10 +9,13 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 function backendPath(parts: string[], method: string) {
   const [resource, id, action] = parts;
   if (resource === "admin" && id === "etl" && action === "jobs" &&
-    (parts.length === 3 || (uuid.test(parts[3] ?? "") &&
+    (parts.length === 3 ||
+      (method === "GET" && parts.length === 4 && ["study4-collection", "review-summary"].includes(parts[3])) ||
+      (method === "POST" && parts.length === 4 && ["approve-all", "publish-all", "study4-backfill-full-audio"].includes(parts[3])) ||
+      (uuid.test(parts[3] ?? "") &&
       ((method === "GET" && parts.length === 4) ||
         (method === "GET" && parts.length === 6 && parts[4] === "media" && /^[a-z0-9-]{1,80}$/.test(parts[5])) ||
-        (method === "POST" && parts.length === 5 && ["approve", "reject", "publish", "replay", "retry"].includes(parts[4])))))) {
+        (method === "POST" && parts.length === 5 && ["approve", "approve-all", "reject", "publish", "publish-all", "replay", "retry"].includes(parts[4])))))) {
     return `/api/${parts.join("/")}`;
   }
   if (resource === "admin" && id === "etl") {
@@ -23,9 +26,14 @@ function backendPath(parts: string[], method: string) {
         (parts.length === 5 && method === "POST" && parts[4] === "publish")))
       return `/api/${parts.join("/")}`;
   }
-  if (resource === "vocabulary" && id === "sets" && method === "GET" &&
-    (parts.length === 2 || (parts.length === 3 && uuid.test(action))))
-    return `/api/${parts.join("/")}`;
+  if (resource === "vocabulary" && id === "sets") {
+    if (method === "GET" && parts.length === 2) return "/api/vocabulary/sets";
+    if (uuid.test(action ?? "") &&
+      ((method === "GET" && (parts.length === 3 ||
+        (parts.length === 6 && parts[3] === "media" && uuid.test(parts[4]) && parts[5] === "audio"))) ||
+        (method === "POST" && parts.length === 4 && parts[3] === "words")))
+      return `/api/${parts.join("/")}`;
+  }
   if (resource === "vocabulary" && id === "words" && parts.length === 2) return "/api/vocabulary/words";
   if (resource === "vocabulary" && id === "words" && method === "GET" && parts.length === 5 &&
     action === "media" && uuid.test(parts[3]) && parts[4] === "audio") return `/api/${parts.join("/")}`;
@@ -63,7 +71,7 @@ function backendPath(parts: string[], method: string) {
     uuid.test(parts[3]) && ["audio", "image"].includes(parts[4])) return `/api/${parts.join("/")}`;
   if (parts.length > 3) return null;
   if (method === "GET" && (!action || ["result", "mistakes", "review", "transcripts", "vocabulary"].includes(action))) return `/api/${parts.join("/")}`;
-  if (method === "POST" && ["answers", "submit", "retry-mistakes"].includes(action ?? "")) return `/api/${parts.join("/")}`;
+  if (method === "POST" && ["answers", "submit", "retry-mistakes", "complete-listening"].includes(action ?? "")) return `/api/${parts.join("/")}`;
   return null;
 }
 
@@ -89,7 +97,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ practic
     if (request.method === "POST" || request.method === "PUT") {
       const writing = path.startsWith("/api/writing/");
       const wordSet = path.startsWith("/api/admin/etl/word-sets/");
-      const noBody = !writing && !wordSet && /\/(submit|approve|publish|replay|retry)$/.test(path);
+      const noBody = !writing && !wordSet && /\/(submit|approve|approve-all|publish|publish-all|replay|retry|complete-listening)$/.test(path);
       const byteLimit = writing && path.endsWith("/draft") ? 96 * 1024 : wordSet ? 8192 : 4096;
       const origin = authFrontendOrigin();
       if (request.headers.get("Origin") !== origin) return error(403, "invalid_origin", "Nguồn yêu cầu không hợp lệ.");
@@ -124,7 +132,8 @@ async function handle(request: NextRequest, context: { params: Promise<{ practic
     upstream.search = request.nextUrl.search;
     const response = await fetch(upstream, {
       method: request.method, headers, body, cache: "no-store", redirect: "manual",
-      signal: AbortSignal.timeout(path.startsWith("/api/admin/etl/") && path.endsWith("/publish") ? 60000 : 8000),
+      signal: AbortSignal.timeout(path.startsWith("/api/admin/etl/jobs/") && path.endsWith("/publish-all") ? 180000 :
+        path.startsWith("/api/admin/etl/") && path.endsWith("/publish") ? 60000 : 8000),
     });
     const outgoing = new Headers({ "Cache-Control": "no-store" });
     const contentType = response.headers.get("Content-Type");

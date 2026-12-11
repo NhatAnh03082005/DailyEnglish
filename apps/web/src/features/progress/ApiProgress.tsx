@@ -33,7 +33,7 @@ export function ApiProgress({ viewer }: { viewer: Viewer }) {
   const initials = initialsFor(displayName);
   const close = () => setEditor(undefined);
 
-  return <StudyPage viewer={{ ...viewer, displayName, initials }} active="progress" xp={total?.totalXp}>
+  return <StudyPage viewer={{ ...viewer, displayName, initials }} active="progress" stats={total ?? null}>
     <section className="card profile-card profile-card-compact">
       <div className="profile-avatar" aria-hidden="true">{initials}</div>
       <div className="profile-info"><div className="profile-name-row">

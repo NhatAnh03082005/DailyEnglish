@@ -150,7 +150,8 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
         : { targetCorrect: input.valueAsNumber };
       const response = await createAttempt({
         testId: selection.id, ...target, mode: state.setupMode, selection: selection.selection,
-        timeLimitMinutes: state.setupMode === 'simulation' || duration === 'Không giới hạn' ? null : Number.parseInt(duration, 10),
+        timeLimitMinutes: selection.selection?.scope === 'full' || state.setupMode === 'simulation' || duration === 'Không giới hạn'
+          ? null : Number.parseInt(duration, 10),
       }, { signal: requests.signal });
       if (response.status === 201) {
         navigatePath(attemptUrl(response.data.id, response.data.test));
@@ -318,11 +319,13 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
     const target = options?.suggested ?? Math.ceil(total * .8);
     const targetHint = options ? `Thang ${minimum}–${maximum} ${unit}, bước ${step}.` : 'Gợi ý 80% số câu của bài.';
     const simulation = setupMode === 'simulation';
+    const splitClock = apiSelection?.selection?.scope === 'full' && !ielts;
+    const fixedDuration = splitClock || simulation;
     state.setupMode = setupMode;
     modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal setup-modal ${ielts?'ielts-setup':''}" role="dialog" aria-modal="true" aria-labelledby="setup-title" data-action="modal-body"><div class="modal-head"><div><p class="eyebrow">Thiết lập trước bài</p><h2 id="setup-title">Chuẩn bị bài luyện</h2><p>${exam}</p></div><button class="modal-close" data-action="close-modal" aria-label="Đóng">${icon('close',18)}</button></div>
     <div class="setup-summary"><div><span>Phạm vi</span><strong>${total} câu</strong></div><div><span>Thời gian đề xuất</span><strong>${suggestedTime}</strong></div><div><span>Hình thức</span><strong>${({full:'Toàn bài',part:'Theo phần',section:'Theo phần',skill:'Theo kỹ năng',type:'Theo dạng câu'})[kind] ?? 'Mini test'}</strong></div></div>
-    <div class="setup-section"><label>Chế độ làm bài</label><div class="setup-mode-switch"><button class="${simulation?'active':''}" data-action="modal-practice-mode" data-value="simulation" data-exam="${exam}" data-runner="${targetRunner}" data-questions="${total}" data-time="${suggestedTime}" data-exam-mode="${examMode}" data-kind="${kind}"><strong>Mô phỏng thi thật</strong><span>Giữ đúng thời gian của đề</span></button><button class="${!simulation?'active':''}" data-action="modal-practice-mode" data-value="practice" data-exam="${exam}" data-runner="${targetRunner}" data-questions="${total}" data-time="${suggestedTime}" data-exam-mode="${examMode}" data-kind="${kind}"><strong>Luyện tập</strong><span>Được tùy chỉnh thời gian</span></button></div></div>
-    <div class="setup-fields"><div class="field"><label>Thời gian</label><select aria-label="Thời gian" ${simulation?'disabled':''}><option>${suggestedTime}${simulation?' · theo cấu hình đề':''}</option>${simulation?'':'<option>Không giới hạn</option><option>15 phút</option><option>30 phút</option><option>60 phút</option>'}</select><small>${simulation?'Thời gian được khóa trong chế độ mô phỏng.':'Bạn có thể chọn nhịp luyện phù hợp.'}</small></div><div class="field"><label>Target của bạn</label><div class="target-count"><input type="number" aria-label="Target của bạn" aria-describedby="target-range" required min="${minimum}" max="${maximum}" step="${step}" value="${target}" /><span>/ ${maximum} ${unit}</span></div><small id="target-range">${targetHint}</small></div></div>
+    <div class="setup-section"><label>Chế độ làm bài</label><div class="setup-mode-switch"><button class="${simulation?'active':''}" data-action="modal-practice-mode" data-value="simulation" data-exam="${exam}" data-runner="${targetRunner}" data-questions="${total}" data-time="${suggestedTime}" data-exam-mode="${examMode}" data-kind="${kind}"><strong>Mô phỏng thi thật</strong><span>Giữ đúng thời gian của đề</span></button><button class="${!simulation?'active':''}" data-action="modal-practice-mode" data-value="practice" data-exam="${exam}" data-runner="${targetRunner}" data-questions="${total}" data-time="${suggestedTime}" data-exam-mode="${examMode}" data-kind="${kind}"><strong>Luyện tập</strong><span>${splitClock?'Bấm giờ riêng từng phần':'Được tùy chỉnh thời gian'}</span></button></div></div>
+    <div class="setup-fields"><div class="field"><label>Thời gian</label><select aria-label="Thời gian" ${fixedDuration?'disabled':''}><option>${splitClock?'Listening 50 phút · Reading 70 phút':suggestedTime}</option>${fixedDuration?'':'<option>Không giới hạn</option><option>15 phút</option><option>30 phút</option><option>60 phút</option>'}</select><small>${splitClock?'Giờ Reading bắt đầu sau khi xác nhận hoàn thành Listening.':simulation?'Thời gian được khóa trong chế độ mô phỏng.':'Bạn có thể chọn nhịp luyện phù hợp.'}</small></div><div class="field"><label>Target của bạn</label><div class="target-count"><input type="number" aria-label="Target của bạn" aria-describedby="target-range" required min="${minimum}" max="${maximum}" step="${step}" value="${target}" /><span>/ ${maximum} ${unit}</span></div><small id="target-range">${targetHint}</small></div></div>
     <div class="setup-lock-note">${icon('lock',17)} <span><strong>Target được khóa khi bắt đầu.</strong> Bạn vẫn có thể quay lại để đổi bài trước khi bắt đầu.</span></div>
     <div class="modal-actions"><button class="btn" data-action="close-modal">Quay lại</button><button class="btn ${ielts?'btn-red':'btn-primary'}" data-action="start-exam" data-title="${exam}" data-type="${targetRunner}" data-exam-mode="${examMode}">Bắt đầu làm bài</button></div></section></div>`;
   }
@@ -382,7 +385,7 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
         navigatePath(attemptUrl(apiSelection.activeAttemptId, apiSelection));
         return true;
       }
-      targetModal(apiSelection.title, runnerFor(apiSelection), apiSelection.questionCount,
+      targetModal(apiSelection.title, practiceScreen(apiSelection), apiSelection.questionCount,
         `${apiSelection.suggestedMinutes} phút`, apiSelection.exam,
         apiSelection.selection?.scope ?? (apiSelection.part ? 'part' : 'full'), 'simulation');
     } else if (action === 'open-target') {

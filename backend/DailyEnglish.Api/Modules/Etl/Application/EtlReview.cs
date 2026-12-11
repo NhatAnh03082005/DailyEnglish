@@ -8,11 +8,71 @@ namespace DailyEnglish.Api.Modules.Etl;
 
 internal sealed record ReviewRequest(string? Reason);
 internal sealed record PublishedDraft(Guid TestId, Guid VersionId, int VersionNumber, DateTimeOffset? PublishedAt);
+internal sealed record CollectionPublishFailure(Guid JobId, string? RequestedSourceUrl, object? Error);
 
 internal static class EtlReview
 {
-    public static async Task<IResult> Apply(Guid id, string action, string? reason, Guid admin, CatalogDbContext db,
+    public static async Task<IResult> ApproveStudy4Collection(Guid id, Guid admin, CatalogDbContext db, CancellationToken ct)
+    {
+        var batch = await db.Set<EtlJob>().AsNoTracking()
+            .SingleOrDefaultAsync(job => job.Id == id && job.Fixture == Study4Crawl.BatchJob, ct);
+        if (batch is null) return Results.NotFound();
+        if (batch.Status != "discovered" || batch.SourceUrl is null) return InvalidState();
+
+        return await ApproveJobs(Study4Crawl.CollectionTests(db, batch.SourceUrl), admin, ct);
+    }
+
+    public static async Task<IResult> ApproveJobs(IQueryable<EtlJob> jobs, Guid admin, CancellationToken ct)
+    {
+        var now = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        var approvedCount = await jobs
+            .Where(job => job.Status == "staged" && job.ContentHash != null)
+            .ExecuteUpdateAsync(update => update.SetProperty(job => job.Status, "approved")
+                .SetProperty(job => job.ReviewedAt, now).SetProperty(job => job.ReviewedBy, admin)
+                .SetProperty(job => job.RejectionReason, (string?)null), ct);
+        return Results.Ok(new { approvedCount });
+    }
+
+    public static async Task<IResult> PublishStudy4Collection(Guid id, Guid admin, CatalogDbContext db,
         EtlMediaStorage media, CancellationToken ct)
+    {
+        var batch = await db.Set<EtlJob>().AsNoTracking()
+            .SingleOrDefaultAsync(job => job.Id == id && job.Fixture == Study4Crawl.BatchJob, ct);
+        if (batch is null) return Results.NotFound();
+        if (batch.Status != "discovered" || batch.SourceUrl is null) return InvalidState();
+
+        return await PublishJobs(Study4Crawl.CollectionTests(db, batch.SourceUrl), admin, db, media, ct);
+    }
+
+    public static async Task<IResult> PublishJobs(IQueryable<EtlJob> jobs, Guid admin, CatalogDbContext db,
+        EtlMediaStorage media, CancellationToken ct)
+    {
+        var approved = await jobs
+            .Where(job => job.Status == "approved").OrderBy(job => job.Id)
+            .Select(job => new { job.Id, job.SourceUrl }).ToArrayAsync(ct);
+        var publishedCount = 0;
+        var failures = new List<CollectionPublishFailure>();
+        foreach (var job in approved)
+        {
+            var result = await Apply(job.Id, "publish", null, admin, db, media, ct, skipPublished: true);
+            switch ((result as IStatusCodeHttpResult)?.StatusCode)
+            {
+                case StatusCodes.Status200OK:
+                    publishedCount++;
+                    break;
+                case StatusCodes.Status204NoContent:
+                    break;
+                default:
+                    failures.Add(new(job.Id, job.SourceUrl, (result as IValueHttpResult)?.Value));
+                    break;
+            }
+            db.ChangeTracker.Clear();
+        }
+        return Results.Ok(new { publishedCount, failures });
+    }
+
+    public static async Task<IResult> Apply(Guid id, string action, string? reason, Guid admin, CatalogDbContext db,
+        EtlMediaStorage media, CancellationToken ct, bool skipPublished = false)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var rows = await db.Set<EtlJob>().FromSqlInterpolated(
@@ -22,6 +82,7 @@ internal static class EtlReview
         var now = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         if (action == "publish")
         {
+            if (skipPublished && job.Status == "published") return Results.NoContent();
             if (job.Status is not ("approved" or "published"))
                 return InvalidState();
             var draft = await db.Set<EtlDraft>().FindAsync([job.ContentHash!], ct);

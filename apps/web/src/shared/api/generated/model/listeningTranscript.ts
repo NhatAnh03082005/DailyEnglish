@@ -12,4 +12,5 @@ export interface ListeningTranscript {
   title?: string;
   questionOrders: number[];
   lines: string[];
+  isAutomatic: boolean;
 }

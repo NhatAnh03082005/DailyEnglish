@@ -47,6 +47,7 @@ import type {
   ResetPasswordRequest,
   RetryAttemptMistakesBody,
   SaveAnswerRequest,
+  SavePublishedVocabularyWordBody,
   SaveWordRequest,
   SaveWriting,
   SavedWord,
@@ -811,6 +812,68 @@ export const saveAnswer = async (attemptId: string,
 
   const data: saveAnswerResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as saveAnswerResponse
+}
+
+
+
+export type completeAttemptListeningResponse200 = {
+  data: AttemptSnapshot
+  status: 200
+}
+
+export type completeAttemptListeningResponse400 = {
+  data: ValidationErrorResponse
+  status: 400
+}
+
+export type completeAttemptListeningResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type completeAttemptListeningResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type completeAttemptListeningResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type completeAttemptListeningResponseSuccess = (completeAttemptListeningResponse200) & {
+  headers: Headers;
+};
+export type completeAttemptListeningResponseError = (completeAttemptListeningResponse400 | completeAttemptListeningResponse401 | completeAttemptListeningResponse403 | completeAttemptListeningResponse404) & {
+  headers: Headers;
+};
+
+export type completeAttemptListeningResponse = (completeAttemptListeningResponseSuccess | completeAttemptListeningResponseError)
+
+export const getCompleteAttemptListeningUrl = (attemptId: string,) => {
+
+
+
+
+  return `/api/backend/attempts/${attemptId}/complete-listening`
+}
+
+export const completeAttemptListening = async (attemptId: string, options?: RequestInit): Promise<completeAttemptListeningResponse> => {
+
+  const res = await fetch(getCompleteAttemptListeningUrl(attemptId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: completeAttemptListeningResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as completeAttemptListeningResponse
 }
 
 
@@ -2078,6 +2141,128 @@ export const getPublishedVocabularySet = async (id: string, options?: RequestIni
 
 
 
+export type savePublishedVocabularyWordResponse201 = {
+  data: SavedWord
+  status: 201
+}
+
+export type savePublishedVocabularyWordResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type savePublishedVocabularyWordResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type savePublishedVocabularyWordResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type savePublishedVocabularyWordResponseSuccess = (savePublishedVocabularyWordResponse201) & {
+  headers: Headers;
+};
+export type savePublishedVocabularyWordResponseError = (savePublishedVocabularyWordResponse401 | savePublishedVocabularyWordResponse403 | savePublishedVocabularyWordResponse404) & {
+  headers: Headers;
+};
+
+export type savePublishedVocabularyWordResponse = (savePublishedVocabularyWordResponseSuccess | savePublishedVocabularyWordResponseError)
+
+export const getSavePublishedVocabularyWordUrl = (id: string,) => {
+
+
+
+
+  return `/api/backend/vocabulary/sets/${id}/words`
+}
+
+export const savePublishedVocabularyWord = async (id: string,
+    savePublishedVocabularyWordBody: SavePublishedVocabularyWordBody, options?: RequestInit): Promise<savePublishedVocabularyWordResponse> => {
+
+  const res = await fetch(getSavePublishedVocabularyWordUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', savePublishedVocabularyWordBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: savePublishedVocabularyWordResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as savePublishedVocabularyWordResponse
+}
+
+
+
+export type readPublishedVocabularyWordAudioResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type readPublishedVocabularyWordAudioResponse206 = {
+  data: void
+  status: 206
+}
+
+export type readPublishedVocabularyWordAudioResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type readPublishedVocabularyWordAudioResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type readPublishedVocabularyWordAudioResponseSuccess = (readPublishedVocabularyWordAudioResponse200 | readPublishedVocabularyWordAudioResponse206) & {
+  headers: Headers;
+};
+export type readPublishedVocabularyWordAudioResponseError = (readPublishedVocabularyWordAudioResponse401 | readPublishedVocabularyWordAudioResponse404) & {
+  headers: Headers;
+};
+
+export type readPublishedVocabularyWordAudioResponse = (readPublishedVocabularyWordAudioResponseSuccess | readPublishedVocabularyWordAudioResponseError)
+
+export const getReadPublishedVocabularyWordAudioUrl = (id: string,
+    occurrenceId: string,) => {
+
+
+
+
+  return `/api/backend/vocabulary/sets/${id}/media/${occurrenceId}/audio`
+}
+
+export const readPublishedVocabularyWordAudio = async (id: string,
+    occurrenceId: string, options?: RequestInit): Promise<readPublishedVocabularyWordAudioResponse> => {
+
+  const res = await fetch(getReadPublishedVocabularyWordAudioUrl(id,occurrenceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  let body: unknown = null;
+  if (![204, 205, 304].includes(res.status)) {
+    if ((res.status === 206) || (res.status === 401) || (res.status === 404)) {
+      const text = await res.text();
+      body = text ? JSON.parse(text) : {};
+    } else {
+      body = await res.blob();
+    }
+  }
+  const data: readPublishedVocabularyWordAudioResponse['data'] = body as readPublishedVocabularyWordAudioResponse['data']
+  return { data, status: res.status, headers: res.headers } as readPublishedVocabularyWordAudioResponse
+}
+
+
+
 export type listVocabularyWordsResponse200 = {
   data: SavedWord[]
   status: 200
@@ -2286,6 +2471,11 @@ export type startVocabularyQuizResponse403 = {
   status: 403
 }
 
+export type startVocabularyQuizResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
 export type startVocabularyQuizResponse409 = {
   data: ConflictResponse
   status: 409
@@ -2294,7 +2484,7 @@ export type startVocabularyQuizResponse409 = {
 export type startVocabularyQuizResponseSuccess = (startVocabularyQuizResponse201) & {
   headers: Headers;
 };
-export type startVocabularyQuizResponseError = (startVocabularyQuizResponse400 | startVocabularyQuizResponse401 | startVocabularyQuizResponse403 | startVocabularyQuizResponse409) & {
+export type startVocabularyQuizResponseError = (startVocabularyQuizResponse400 | startVocabularyQuizResponse401 | startVocabularyQuizResponse403 | startVocabularyQuizResponse404 | startVocabularyQuizResponse409) & {
   headers: Headers;
 };
 

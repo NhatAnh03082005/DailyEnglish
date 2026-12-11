@@ -12,6 +12,7 @@ import type { VocabularyQuizMode } from './vocabularyQuizMode';
 
 export interface CreateVocabularyQuiz {
   sessionId: string;
+  setId?: string;
   exam: ExamType;
   dueOnly: boolean;
   mode?: VocabularyQuizMode;

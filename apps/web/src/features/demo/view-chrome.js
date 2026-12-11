@@ -42,9 +42,9 @@ export function createShell(options) {
 
 return function shell(content, pageClass = '') {
   const r = options.screen;
-  const showDemoControls = !options.backendHome;
+  const showDemoControls = !options.backendHome && !options.practiceApi;
   return `<div class="app-shell">
-    <header class="topbar">
+    <header class="topbar${options.viewer ? ' demo-account-topbar' : ''}">
       <button class="brand btn-ghost" data-route="home" aria-label="Về trang chủ"><span class="brand-mark">D</span><span>Daily<span class="brand-sub">English</span></span></button>
       <nav class="primary-nav" aria-label="Điều hướng chính">
         <button class="primary-link ${['practice','toeic','ielts','exam-reading','exam-listening','results','mistakes'].includes(r)?'active':''}" data-route="practice">Luyện đề</button>
@@ -53,15 +53,15 @@ return function shell(content, pageClass = '') {
       </nav>
       ${options.viewer ? `
       <div class="top-actions">
-        ${showDemoControls || options.homeData ? `
-          <span class="top-stat streak">${icon('flame',18)}<span>${options.viewer.streak} ngày</span></span>
-          <span class="top-stat xp">${icon('bolt',17)}<span>${options.viewer.xp} XP</span></span>` : ''}
+        <span class="top-stat streak" aria-label="${options.viewer.streak} ngày học liên tiếp">${icon('flame',18)}${options.viewer.streak}<span>ngày</span></span>
+        <span class="top-stat xp" aria-label="${options.viewer.xp} XP">${icon('bolt',17)}${options.viewer.xp}<span>XP</span></span>
         ${showDemoControls ? `<button class="icon-btn" data-action="notify" aria-label="Thông báo">${icon('bell',19)}${options.viewer.isMock ? '<i class="notice-dot"></i>' : ''}</button>` : ''}
         <div class="user-menu-wrap">
-          <button class="avatar" data-action="user-menu" aria-label="Mở menu tài khoản">${escapeAttribute(options.viewer.initials)}</button>
-          <div class="user-popover">
+          <button type="button" class="avatar" data-action="user-menu" aria-label="Mở menu tài khoản" aria-expanded="false" aria-controls="demo-user-popover">${escapeAttribute(options.viewer.initials)}</button>
+          <div class="user-popover" id="demo-user-popover" hidden>
             <div class="user-popover-head"><span class="sm-avatar">${escapeAttribute(options.viewer.initials)}</span><div><strong>${escapeAttribute(options.viewer.displayName)}</strong><small>${options.viewer.role === 'admin' ? 'Quản trị viên' : 'Học viên'}</small></div></div>
             <button data-route="profile">${icon('user',17)} Hồ sơ & lịch sử</button>
+            ${options.viewer.isMock ? '' : `<a href="/app/account/password">${icon('lock',17)} Đổi mật khẩu</a>`}
             <button data-route="pet">${icon('paw',17)} Lumi của tôi</button>
             <button data-route="leaderboard">${icon('trophy',17)} Bảng xếp hạng</button>
             <div class="menu-divider"></div>

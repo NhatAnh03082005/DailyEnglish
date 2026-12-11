@@ -10,6 +10,7 @@ internal sealed record VocabularyOccurrence(Guid Id, Guid TestVersionId, string 
 {
     public VocabularyEntry Entry { get; init; } = null!;
     public PracticeTestVersion TestVersion { get; init; } = null!;
+    public string? ContextMeaning { get; init; }
 }
 
 internal static partial class VocabularyIndex

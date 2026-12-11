@@ -24,12 +24,14 @@ export function readStudyOptions(query: Search) {
   const source = Object.keys(sourceLabels).find(value => value === query.source) as SavedWordSourceKind | undefined;
   const memoryStatus = Object.keys(memory).find(value => value === query.memoryStatus) as MemoryStatus | undefined;
   const mode = (Object.keys(modes).find(value => value === query.mode) ?? "choose-meaning") as VocabularyQuizMode;
+  const setId = typeof query.set === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(query.set)
+    ? query.set : undefined;
   const filters: WordFilters = { source, memoryStatus, due: query.due === "1" || undefined,
     reviewMistakes: query.reviewMistakes === "1" || undefined };
-  return { exam, filters, mode };
+  return { exam, filters: setId ? {} : filters, mode, setId };
 }
 
-export function studyHref(page: "quiz" | "flashcards", exam?: ExamType, filters: WordFilters = {}, mode?: VocabularyQuizMode) {
+export function studyHref(page: "quiz" | "flashcards", exam?: ExamType, filters: WordFilters = {}, mode?: VocabularyQuizMode, setId?: string) {
   const query = new URLSearchParams();
   if (exam) query.set("exam", exam);
   if (filters.due) query.set("due", "1");
@@ -37,6 +39,7 @@ export function studyHref(page: "quiz" | "flashcards", exam?: ExamType, filters:
   if (filters.memoryStatus) query.set("memoryStatus", filters.memoryStatus);
   if (filters.reviewMistakes) query.set("reviewMistakes", "1");
   if (mode) query.set("mode", mode);
+  if (setId) query.set("set", setId);
   return `${vocabularyRoot}/${page}${query.size ? `?${query}` : ""}`;
 }
 

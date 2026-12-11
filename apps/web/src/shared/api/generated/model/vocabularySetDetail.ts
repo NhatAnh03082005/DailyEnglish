@@ -10,5 +10,7 @@ import type { VocabularySetWord } from './vocabularySetWord';
 
 export interface VocabularySetDetail {
   set: VocabularySetSummary;
+  /** @nullable */
+  savedLemmas?: string[] | null;
   words: VocabularySetWord[];
 }

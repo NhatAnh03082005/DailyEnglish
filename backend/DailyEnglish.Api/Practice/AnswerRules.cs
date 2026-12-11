@@ -7,9 +7,10 @@ internal static class AnswerRules
 {
     public static bool IsCompletion(string? type) => type is "completion" or "form-completion" or "note-completion";
 
-    public static string? Validate(PracticeQuestion question, string? value)
+    public static string? Validate(PracticeQuestion question, string? value, bool allowClear = false)
     {
         if (value is null || value.Length > 120) return null;
+        if (allowClear && value.Length == 0) return value;
         if (!IsCompletion(question.QuestionType))
             return question.Options.Any(option => option.Label == value) ? value : null;
 

@@ -16,5 +16,6 @@ export async function ApiAttemptRoute({ id, screen, showAll }: { id: string; scr
   const session = await requireSession(`/app/attempts/${id}/${screen}?source=api${showAll ? "&review=all" : ""}`);
   return screen === "reading" || screen === "listening"
     ? <PracticeAttempt key={`${id}:${screen}`} id={id} accountId={session.userId} screen={screen} />
-    : <PracticeReview key={`${id}:${screen}`} id={id} screen={screen} showAll={showAll} />;
+    : <PracticeReview key={`${id}:${screen}`} id={id} screen={screen} showAll={showAll}
+        viewer={{ initials: session.initials, displayName: session.displayName, role: session.role }} />;
 }

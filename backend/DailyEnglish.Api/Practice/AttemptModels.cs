@@ -20,7 +20,8 @@ internal sealed class Attempt
     public string? ScoreVersion { get; init; }
     public string Mode { get; init; } = "";
     public DateTimeOffset StartedAt { get; init; }
-    public DateTimeOffset? ExpiresAt { get; init; }
+    public DateTimeOffset? ExpiresAt { get; set; }
+    public DateTimeOffset? ListeningCompletedAt { get; set; }
     public int Revision { get; set; }
     public DateTimeOffset? SubmittedAt { get; set; }
 }
@@ -93,20 +94,25 @@ internal sealed record CreateAttemptRequest(Guid TestId, int? TargetCorrect, str
 internal sealed record RetryMistakesRequest(int TargetCorrect, int? TimeLimitMinutes);
 internal sealed record SaveAnswerRequest(Guid QuestionId, string? Answer, Guid ClientMutationId, int BaseRevision);
 internal sealed record QuestionOption(string Id, string Label, string Text);
-internal sealed record ReadingPassage(Guid Id, string Title, string[] Documents)
+internal sealed record ChoiceGroup(Guid Id, int Size);
+internal sealed record ReadingPassage(Guid Id, string Title, string[] Documents,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReadingTable[]? Tables = null)
 {
     public static ReadingPassage? From(PracticePassage? passage) =>
-        passage is null ? null : new(passage.Id, passage.Title, passage.Documents);
+        passage is null ? null : new(passage.Id, passage.Title, passage.Documents, ReadingTableLayout.Read(passage.TableLayout));
 }
 internal sealed record AttemptQuestion(Guid Id, int Order, string Prompt, QuestionOption[] Options,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReadingPassage? Passage,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ListeningClip? Listening,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? QuestionType,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MaxWords,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Part = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Part = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ChoiceGroup? ChoiceGroup = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? SourceGroup = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SourceDirections = null);
 internal sealed record ListeningClip(Guid Id, bool HasImage,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Title);
-internal sealed record ListeningTranscript(Guid ClipId, bool HasImage, int[] QuestionOrders, string[] Lines,
+internal sealed record ListeningTranscript(Guid ClipId, bool HasImage, int[] QuestionOrders, string[] Lines, bool IsAutomatic,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Title);
 internal sealed record SavedAnswer(Guid QuestionId, string Answer);
 internal sealed record AttemptSnapshot(Guid Id, string Status, int Revision, int? TargetCorrect,
@@ -114,7 +120,9 @@ internal sealed record AttemptSnapshot(Guid Id, string Status, int Revision, int
     PracticeTestSummary Test, AttemptQuestion[] Questions, SavedAnswer[] Answers,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ScoreTarget? Target = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ScoreReference? Scoring = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? SourceAttemptId = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? SourceAttemptId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? FullListeningClipId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToeicPhase = null);
 internal sealed record AnswerReceipt(Guid AcceptedMutationId, int ServerRevision, DateTimeOffset SavedAt);
 internal sealed record AnswerConflict(string Code, string Message, int ServerRevision, SavedAnswer? ServerAnswer);
 internal sealed record AttemptResult(Guid AttemptId, string Status, int CorrectCount, int TotalCount, int? TargetCorrect,
@@ -131,6 +139,10 @@ internal sealed record AttemptResult(Guid AttemptId, string Status, int CorrectC
 internal sealed record Mistake(Guid QuestionId, int Order, string Prompt, string? SelectedAnswer, string CorrectAnswer,
     string Explanation, string? SelectedText, string CorrectText, string? VocabularyLemma, bool VocabularySaved,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    ReadingPassage? Passage, bool IsCorrect, QuestionOption[] Options);
+    ReadingPassage? Passage, bool IsCorrect, QuestionOption[] Options,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ImageId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Part = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? SourceGroup = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SourceDirections = null);
 internal sealed record AttemptReview(Mistake[] Questions, int MistakeCount,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ActiveRetryId = null);

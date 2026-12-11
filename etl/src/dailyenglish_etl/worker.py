@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 
 from .fixtures import normalize
 from . import connectors, practice_fixtures, wikibooks
+from .connectors import dol_url
 from .storage import SnapshotStorageError
 
 LOG = logging.getLogger(__name__)
@@ -24,7 +25,14 @@ def process(origin, key, job):
     payload = {"leaseToken": job["leaseToken"]}
     try:
         fixture = job["fixture"]
-        if fixture in connectors.JOBS:
+        if fixture == dol_url.COLLECTION_JOB:
+            payload["discoveredUrls"] = dol_url.discover_collection(job.get("sourceUrl"))
+        elif fixture in (dol_url.JOB, dol_url.LISTENING_JOB):
+            payload["draft"], payload["import"] = dol_url.normalize(
+                job.get("sourceUrl"), job.get("replaySnapshot"), listening=fixture == dol_url.LISTENING_JOB)
+        elif fixture == "study4-crawl-test":
+            payload["draft"], payload["import"] = connectors.normalize_captured_study4(job)
+        elif fixture in connectors.JOBS:
             payload["draft"], payload["import"] = connectors.normalize(fixture, job.get("replaySnapshot"))
         elif fixture in practice_fixtures.JOBS:
             payload["draft"], payload["import"] = practice_fixtures.normalize(fixture, job.get("replaySnapshot"))
@@ -35,8 +43,10 @@ def process(origin, key, job):
     except SnapshotStorageError as exc:
         payload.update(error=str(exc), retryable=True)
     except OSError:
-        payload.update(error="Could not fetch Wikibooks." if job["fixture"] == wikibooks.JOB
-                       else "Fixture could not be read.", retryable=True)
+        source_error = {wikibooks.JOB: "Could not fetch Wikibooks.", dol_url.JOB: "Không tải được trang đề DOL.",
+                        dol_url.LISTENING_JOB: "Không tải được trang đề hoặc audio DOL.",
+                        dol_url.COLLECTION_JOB: "Không tải được trang bộ đề DOL."}
+        payload.update(error=source_error.get(job["fixture"], "Fixture could not be read."), retryable=True)
     for attempt in range(3):
         try:
             post(origin, key, "/" + job["id"] + "/complete", payload)

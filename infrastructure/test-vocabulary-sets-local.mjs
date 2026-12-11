@@ -123,12 +123,44 @@ assert.deepEqual((await list("toeic")).find(set => set.id === toeicId), publishe
 assert.deepEqual((await list("ielts")).find(set => set.id === ieltsId), releasedIelts.set);
 assert.ok(!(await list("toeic")).some(set => set.id === ieltsId));
 assert.ok(!(await list("ielts")).some(set => set.id === toeicId));
-assert.deepEqual(await json(`${studentSets}/${toeicId}`, 200, { cookie: learner }), published);
-assert.deepEqual(await json(`${studentSets}/${ieltsId}`, 200, { cookie: learner }), releasedIelts);
+const learnerView = { ...published, savedLemmas: [], words: published.words.map(word => ({ ...word, hasAudio: true })) };
+assert.deepEqual(await json(`${studentSets}/${toeicId}`, 200, { cookie: learner }), learnerView);
+const learnerIeltsView = { ...releasedIelts, savedLemmas: [], words: releasedIelts.words.map(word => ({ ...word, hasAudio: true })) };
+assert.deepEqual(await json(`${studentSets}/${ieltsId}`, 200, { cookie: learner }), learnerIeltsView);
 assert.deepEqual(releasedIelts.words, [seed, apron]);
 
 const revision = await reviewFixture("study4-sample-collection-revised");
 assert.notEqual(revision.find(test => test.sourceTestId === "packing-supplies").versionId, studyListening.versionId);
-assert.deepEqual(await json(`${studentSets}/${toeicId}`, 200, { cookie: learner }), published);
+assert.deepEqual(await json(`${studentSets}/${toeicId}`, 200, { cookie: learner }), learnerView);
 assert.deepEqual(await json("/vocabulary/words", 200, { cookie: learner }), initial);
-console.log("B8.1 sets: sources, TOEIC/IELTS drafts, permissions, publication, learner access and pinned original context passed.");
+
+const setWords = `${studentSets}/${toeicId}/words`;
+const wordSource = { occurrenceId: cardboard.occurrenceId };
+await request(setWords, 401, { body: wordSource });
+await request(setWords, 403, { cookie: learner, body: wordSource, requestOrigin: "http://localhost:3010" });
+await request(setWords, 404, { cookie: learner, body: { occurrenceId: seed.occurrenceId } });
+const saved = await json(setWords, 201, { cookie: learner, body: wordSource });
+assert.equal(saved.sourceSetId, toeicId);
+assert.equal(saved.sourceAttemptId, null);
+assert.equal(saved.sourceOccurrenceId, cardboard.occurrenceId);
+assert.equal((await json(setWords, 201, { cookie: learner, body: wordSource })).id, saved.id);
+assert.deepEqual((await json(`${studentSets}/${toeicId}`, 200, { cookie: learner })).savedLemmas, ["cardboard"]);
+const audio = await request(`${studentSets}/${toeicId}/media/${cardboard.occurrenceId}/audio`, 200, { cookie: learner });
+assert.equal(audio.headers.get("content-type"), "audio/mpeg");
+const quiz = await json("/vocabulary/quiz", 201, { cookie: learner, body: {
+  exam: "toeic", sessionId: randomUUID(), kind: "transcript", dueOnly: false, mode: "fill-blank", setId: toeicId,
+} });
+assert.equal(quiz.exercises.length, 2);
+assert.equal(quiz.exercises[0].wordId, saved.id);
+assert.match(quiz.exercises[0].prompt, /stacking _____ boxes/);
+const ieltsSaved = await json(`${studentSets}/${ieltsId}/words`, 201, { cookie: learner, body: { occurrenceId: seed.occurrenceId } });
+assert.equal(ieltsSaved.exam, "ielts");
+assert.equal(ieltsSaved.sourceSetId, ieltsId);
+const ieltsQuiz = await json("/vocabulary/quiz", 201, { cookie: learner, body: {
+  exam: "ielts", sessionId: randomUUID(), dueOnly: false, mode: "choose-meaning", setId: ieltsId,
+} });
+assert.ok(ieltsQuiz.exercises.some(exercise => exercise.wordId === ieltsSaved.id));
+await request("/vocabulary/quiz", 404, { cookie: learner, body: {
+  exam: "ielts", sessionId: randomUUID(), dueOnly: false, setId: toeicId,
+} });
+console.log("Vocabulary sets: TOEIC/IELTS publication, pinned context, learner save, pronunciation and scoped quiz passed.");

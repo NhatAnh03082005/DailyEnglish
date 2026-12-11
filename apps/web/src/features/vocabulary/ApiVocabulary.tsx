@@ -60,6 +60,7 @@ export function ApiVocabularyLibrary({ viewer, exam = "toeic" }: { viewer: Viewe
   const primary = exam === "ielts" ? "btn-red" : "btn-primary";
   const due = all.filter(word => word.isDue).length;
   const remembered = all.filter(word => word.memoryStatus === "remembered" || word.memoryStatus === "mastered").length;
+  const rememberedPercent = all.length ? Math.round(remembered / all.length * 100) : 0;
   const mastered = all.filter(word => word.memoryStatus === "mastered").length;
 
   return <StudyPage viewer={viewer} active="vocabulary"><div className={`vocab-page ${exam}-library`}>
@@ -70,7 +71,8 @@ export function ApiVocabularyLibrary({ viewer, exam = "toeic" }: { viewer: Viewe
         <Link className="btn" href={`${vocabularyRoot}/sets?exam=${exam}`}>Bộ từ đã xuất bản</Link></div>
     </header>
     {allWords.data && <section className="vocab-summary">
-      <div className="card vocab-main-stat"><div className="vocab-ring" style={{ background: `conic-gradient(var(--${exam}) ${all.length ? remembered / all.length * 100 : 0}%, #e3ebf5 0)` }} />
+      <div className="card vocab-main-stat"><div className="vocab-ring" data-progress={`${rememberedPercent}%`} aria-hidden="true"
+        style={{ background: `conic-gradient(var(--${exam}) ${rememberedPercent}%, #e3ebf5 0)` }} />
         <div className="vocab-goal-copy"><span className={`tag ${exam}`}>Tiến độ ôn</span><h2>{remembered} / {all.length} từ đã nhớ</h2></div></div>
       <div className="card compact-stat"><strong>{due}</strong><span>Đến hạn</span></div>
       <div className="card compact-stat"><strong>{mastered}</strong><span>Thành thạo</span></div>
@@ -98,7 +100,11 @@ export function ApiVocabularyLibrary({ viewer, exam = "toeic" }: { viewer: Viewe
             <div className="word-cell"><button className="sound-btn" aria-label={`Nghe phát âm ${word.lemma}`} type="button" onClick={() => pronounce(word)}><Icon name="volume" /></button>
               <div><strong>{word.lemma}</strong><small>{word.phonetic}</small></div></div>
             <div className="meaning-cell">{word.meaning}<div><small>{word.context}</small></div></div>
-            <div className="source-cell"><Link href={`/app/attempts/${word.sourceAttemptId}/mistakes?source=api&review=all#question-${word.sourceQuestionId}`}>{word.sourceTitle}</Link>
+            <div className="source-cell">{word.sourceSetId ?
+              <Link href={`/app/vocabulary/sets/${word.sourceSetId}`}>{word.sourceTitle}</Link> :
+              word.sourceAttemptId && word.sourceQuestionId ?
+                <Link href={`/app/attempts/${word.sourceAttemptId}/mistakes?source=api&review=all#question-${word.sourceQuestionId}`}>{word.sourceTitle}</Link> :
+                word.sourceTitle}
               <div><small>{sourceLabels[word.sourceKind ?? "mistakes"]}</small></div></div>
             <span className={`tag ${exam}`}>{label}</span>
             <div className="vocabulary-memory"><span className={`tag ${memory[word.memoryStatus][1]}`}>{memory[word.memoryStatus][0]}</span>

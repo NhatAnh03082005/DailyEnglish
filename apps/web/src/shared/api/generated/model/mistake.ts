@@ -25,4 +25,17 @@ export interface Mistake {
   vocabularyLemma: string | null;
   vocabularySaved: boolean;
   passage?: ReadingPassage;
+  imageId?: string;
+  /**
+     * @minimum 1
+     * @maximum 7
+     */
+  part?: number;
+  /**
+     * @minimum 1
+     * @maximum 40
+     */
+  sourceGroup?: number;
+  /** @maxLength 1200 */
+  sourceDirections?: string;
 }

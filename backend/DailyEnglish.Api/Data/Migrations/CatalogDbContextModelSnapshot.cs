@@ -169,6 +169,10 @@ namespace DailyEnglish.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.PrimitiveCollection<string[]>("AutomaticTranscript")
+                        .HasColumnType("text[]")
+                        .HasColumnName("automatic_transcript");
+
                     b.Property<bool>("HasImage")
                         .HasColumnType("boolean")
                         .HasColumnName("has_image");
@@ -187,7 +191,9 @@ namespace DailyEnglish.Api.Data.Migrations
 
                     b.ToTable("practice_listening_clips", null, t =>
                         {
-                            t.HasCheckConstraint("ck_listening_clips_transcript", "cardinality(transcript) > 0");
+                            t.HasCheckConstraint("ck_listening_clips_automatic_transcript", "automatic_transcript IS NULL OR cardinality(automatic_transcript) BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_listening_clips_transcript", "cardinality(transcript) <= 100");
                         });
                 });
 
@@ -211,7 +217,7 @@ namespace DailyEnglish.Api.Data.Migrations
 
                     b.ToTable("practice_options", null, t =>
                         {
-                            t.HasCheckConstraint("ck_practice_options_label", "label ~ '^[A-H]$'");
+                            t.HasCheckConstraint("ck_practice_options_label", "label ~ '^[A-N]$'");
                         });
                 });
 
@@ -229,6 +235,10 @@ namespace DailyEnglish.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text[]")
                         .HasColumnName("documents");
+
+                    b.Property<string>("TableLayout")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("table_layout");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -298,6 +308,15 @@ namespace DailyEnglish.Api.Data.Migrations
                         .HasColumnType("character varying(24)")
                         .HasColumnName("question_type");
 
+                    b.Property<string>("SourceDirections")
+                        .HasMaxLength(1200)
+                        .HasColumnType("character varying(1200)")
+                        .HasColumnName("source_directions");
+
+                    b.Property<int?>("SourceGroup")
+                        .HasColumnType("integer")
+                        .HasColumnName("source_group");
+
                     b.Property<string>("VocabularyLemma")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -316,7 +335,7 @@ namespace DailyEnglish.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_practice_questions_answer_shape", "(question_type IS NOT NULL AND question_type IN ('completion', 'form-completion', 'note-completion')\n    AND correct_label IS NULL AND max_words IS NOT NULL\n    AND max_words BETWEEN 1 AND 5 AND accepted_answers IS NOT NULL AND cardinality(accepted_answers) > 0)\nOR ((question_type IS NULL OR question_type IN ('multiple-choice', 'true-false-not-given', 'matching-headings', 'matching'))\n    AND correct_label IS NOT NULL AND max_words IS NULL AND accepted_answers IS NULL)");
 
-                            t.HasCheckConstraint("ck_practice_questions_correct_label", "correct_label ~ '^[A-H]$'");
+                            t.HasCheckConstraint("ck_practice_questions_correct_label", "correct_label ~ '^[A-N]$'");
 
                             t.HasCheckConstraint("ck_practice_questions_part", "part BETWEEN 1 AND 7");
 
@@ -391,6 +410,10 @@ namespace DailyEnglish.Api.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("etl_content_hash");
+
+                    b.Property<Guid?>("FullListeningClipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("full_listening_clip_id");
 
                     b.Property<int>("Number")
                         .HasColumnType("integer")
@@ -541,15 +564,30 @@ namespace DailyEnglish.Api.Data.Migrations
                     b.Property<Guid?>("ReviewedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<Guid?>("Study4BatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("Study4CaptureId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Study4DiscoveredCount")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ContentHash");
 
                     b.HasIndex("ReplayOfJobId");
+
+                    b.HasIndex("Study4BatchId");
 
                     b.HasIndex("Status", "AvailableAt");
 
@@ -799,6 +837,9 @@ namespace DailyEnglish.Api.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ListeningCompletedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Mode")
@@ -1066,13 +1107,16 @@ namespace DailyEnglish.Api.Data.Migrations
                     b.Property<DateTimeOffset>("SavedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("SourceAttemptId")
+                    b.Property<Guid?>("SourceAttemptId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("SourceOccurrenceId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("SourceQuestionId")
+                    b.Property<Guid?>("SourceQuestionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SourceSetId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("SourceTitle")
@@ -1094,6 +1138,8 @@ namespace DailyEnglish.Api.Data.Migrations
                     b.HasIndex("SourceOccurrenceId");
 
                     b.HasIndex("SourceQuestionId");
+
+                    b.HasIndex("SourceSetId");
 
                     b.HasIndex("UserId", "Exam", "DueAt");
 
@@ -1410,6 +1456,10 @@ namespace DailyEnglish.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("ContextMeaning")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
                     b.Property<string>("EntryLemma")
                         .IsRequired()
                         .HasColumnType("character varying(100)");
@@ -1623,6 +1673,9 @@ namespace DailyEnglish.Api.Data.Migrations
                     b.Property<bool>("ReviewMistakes")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("SetId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Source")
                         .HasColumnType("text");
 
@@ -1633,6 +1686,8 @@ namespace DailyEnglish.Api.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SetId");
 
                     b.HasIndex("UserId");
 
@@ -1901,6 +1956,11 @@ namespace DailyEnglish.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("ReplayOfJobId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DailyEnglish.Api.Modules.Etl.EtlJob", null)
+                        .WithMany()
+                        .HasForeignKey("Study4BatchId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("DailyEnglish.Api.Modules.Etl.EtlPublication", b =>
@@ -2073,8 +2133,7 @@ namespace DailyEnglish.Api.Data.Migrations
                     b.HasOne("DailyEnglish.Api.Practice.Attempt", null)
                         .WithMany()
                         .HasForeignKey("SourceAttemptId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DailyEnglish.Api.Vocabulary.VocabularyOccurrence", "SourceOccurrence")
                         .WithMany()
@@ -2084,8 +2143,12 @@ namespace DailyEnglish.Api.Data.Migrations
                     b.HasOne("DailyEnglish.Api.Catalog.PracticeQuestion", null)
                         .WithMany()
                         .HasForeignKey("SourceQuestionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DailyEnglish.Api.Vocabulary.VocabularySet", null)
+                        .WithMany()
+                        .HasForeignKey("SourceSetId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DailyEnglish.Api.Auth.ApplicationUser", null)
                         .WithMany()
@@ -2180,6 +2243,11 @@ namespace DailyEnglish.Api.Data.Migrations
 
             modelBuilder.Entity("DailyEnglish.Api.Vocabulary.WordQuiz", b =>
                 {
+                    b.HasOne("DailyEnglish.Api.Vocabulary.VocabularySet", null)
+                        .WithMany()
+                        .HasForeignKey("SetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("DailyEnglish.Api.Auth.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")

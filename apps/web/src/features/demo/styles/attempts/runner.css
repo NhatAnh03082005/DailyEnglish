@@ -7,6 +7,12 @@
 .exam-title span { color: var(--muted); font-size: 11px; }
 .save-state { color: var(--green); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
 .exam-time { display: flex; align-items: center; gap: 9px; font: 700 19px "DM Sans"; padding: 8px 13px; background: #fff5ef; color: #ba541e; border-radius: 11px; }
+.api-exam-shell .exam-brand { min-width: 0; }
+.api-exam-shell .exam-brand .brand-mark { flex: 0 0 auto; }
+.api-exam-shell .exam-title { overflow-wrap: anywhere; }
+.exam-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 16px; }
+.exam-controls .exam-time,
+.exam-controls .btn { white-space: nowrap; }
 .exam-layout { display: grid; grid-template-columns: 235px minmax(0,1fr); min-height: calc(100vh - 70px); }
 .question-nav { background: white; border-right: 1px solid var(--line); padding: 20px 16px; position: sticky; top: 70px; height: calc(100vh - 70px); overflow: auto; }
 .question-nav h3 { margin: 0 0 6px; font: 700 15px "DM Sans"; }
@@ -24,3 +30,20 @@
 .exam-content { padding: 24px; min-width: 0; }
 .exam-workspace { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1.12fr) minmax(360px,.88fr); gap: 18px; }
 .passage-card, .question-card { min-height: calc(100vh - 118px); }
+
+@media (max-width: 900px) {
+  .api-exam-shell .exam-top { display: grid; grid-template-columns: minmax(0,1fr); height: auto; gap: 8px; padding-block: 8px; }
+  .api-exam-shell .exam-layout,
+  .api-exam-shell .exam-workspace { grid-template-columns: minmax(0,1fr); }
+  .api-exam-shell .exam-title { display: block; }
+  .exam-controls { gap: 8px; justify-content: space-between; min-width: 0; }
+  .exam-controls .save-state { font-size: 11px; }
+  .exam-controls .exam-time { font-size: 13px; gap: 4px; padding: 7px 8px; }
+  .exam-controls .exam-time svg { width: 14px; height: 14px; flex: none; }
+  .exam-controls .btn { min-height: 36px; padding-inline: 10px; }
+  .exam-controls .complete-listening { min-width: 0; white-space: normal; padding-block: 5px; line-height: 1.2; }
+}
+
+@media (max-width: 480px) {
+  .listening-confirm .modal-actions { flex-direction: column; }
+}

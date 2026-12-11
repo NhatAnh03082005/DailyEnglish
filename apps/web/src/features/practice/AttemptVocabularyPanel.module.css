@@ -1,0 +1,22 @@
+.panel { margin-block: 16px; }
+.panel summary { width: fit-content; font-weight: 700; cursor: pointer; }
+.toolbar { align-items: flex-end; margin-block: 14px 12px; }
+.list { margin: 0; padding: 0; list-style: none; }
+.word {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 20px;
+  align-items: center;
+  padding-block: 14px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.word p { margin-block: 4px; }
+.word small,
+.context { color: var(--muted); }
+.meaning { font-weight: 600; }
+.save { justify-self: start; white-space: nowrap; }
+
+@media (max-width: 520px) {
+  .word { grid-template-columns: minmax(0, 1fr); }
+}

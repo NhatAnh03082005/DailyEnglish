@@ -5,6 +5,7 @@
  * Hợp đồng FE-BE tối thiểu cho vertical slice TOEIC Part 5.
  * OpenAPI spec version: 0.4.0
  */
+import type { ChoiceGroup } from './choiceGroup';
 import type { ListeningClip } from './listeningClip';
 import type { QuestionOption } from './questionOption';
 import type { QuestionQuestionType } from './questionQuestionType';
@@ -28,4 +29,16 @@ export interface Question {
      * @maximum 7
      */
   part?: number;
+  choiceGroup?: ChoiceGroup;
+  /**
+     * Source question group number within its section or passage.
+     * @minimum 1
+     * @maximum 40
+     */
+  sourceGroup?: number;
+  /**
+     * Original source instructions for the question group.
+     * @maxLength 1200
+     */
+  sourceDirections?: string;
 }

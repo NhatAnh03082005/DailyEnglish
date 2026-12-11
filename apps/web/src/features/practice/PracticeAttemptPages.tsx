@@ -2,23 +2,41 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getAttemptResult, getAttemptReview, retryAttemptMistakes, saveVocabularyWord } from "@/shared/api/generated/dailyEnglish";
-import type { AttemptResult, AttemptReview, PracticeTestSummary, ReadingPassage, ScoreTarget } from "@/shared/api/generated/model";
+import type { AttemptResult, AttemptReview, Mistake, PracticeTestSummary, ScoreTarget } from "@/shared/api/generated/model";
 import { Icon } from "@/shared/ui/Icon";
 import { XpBreakdown } from "@/shared/ui/XpBreakdown";
 
 import { practiceAttemptHref, practiceScreen, type AttemptScreen } from "./attempt-links";
-import { usePracticeAttempt } from "./use-practice-attempt";
+import { attemptStatusLabel, usePracticeAttempt } from "./use-practice-attempt";
+import { formatToeicAnswer } from "./toeic-answers";
 import { PracticeSourceCredit } from "./PracticeSourceCredit";
-import { ListeningPlayer, ListeningReview } from "./ListeningMedia";
+import { ListeningPlayer, ListeningQuestionImage, ListeningReview } from "./ListeningMedia";
+import { PassageDocuments } from "./PassageDocuments";
+import { ToeicPartWorkspace } from "./ToeicPartWorkspace";
+import { IeltsAttemptWorkspace } from "./IeltsAttemptWorkspace";
+import { getSourceBlocks, GroupDirections } from "./IeltsSourceGroups";
+import { answeredQuestions } from "./ielts-choice-answers";
+import { completionPrompt, PracticeQuestionPrompt } from "./PracticeQuestionPrompt";
+import ieltsStyles from "./IeltsAttemptWorkspace.module.css";
+import toeicStyles from "./ToeicPartWorkspace.module.css";
 import { AttemptVocabularyPanel } from "./AttemptVocabularyPanel";
+import { StudyPage } from "@/features/vocabulary/StudyPage";
+import type { StudyViewer } from "@/features/vocabulary/StudyAccount";
 
-function targetLabel(target: ScoreTarget | undefined, correct: number | null, total: number) {
+function targetLabel(target: ScoreTarget | undefined, correct: number | null, total: number, english = false) {
   if (target?.kind === "ielts-band") return `Band ${target.value.toFixed(1)}`;
-  if (target) return `${target.value} điểm`;
-  return `${correct}/${total} câu đúng`;
+  if (target) return `${target.value} ${english ? "points" : "điểm"}`;
+  return `${correct}/${total} ${english ? "correct" : "câu đúng"}`;
+}
+
+function ieltsTitle(title: string) {
+  const name = title.replace("Bài luyện 40 câu", "40-question practice test");
+  if (/^\d+\.\s/.test(name)) return name;
+  const number = /\bTest\s+(\d+)\b/i.exec(name)?.[1];
+  return number ? `${number}. ${name}` : name;
 }
 
 function catalog(test?: PracticeTestSummary) {
@@ -40,176 +58,134 @@ function catalog(test?: PracticeTestSummary) {
   return `/app/practice?exam=ielts&skill=reading&track=${test.track ?? "academic"}${test.part ? `&part=${test.part}` : ""}`;
 }
 
-const questionInstructions = {
-  "matching-headings": "Chọn tiêu đề phù hợp nhất với đoạn được hỏi.",
-  "true-false-not-given": "Xác định phát biểu đúng, sai hoặc không được đề cập trong bài đọc.",
-  "multiple-choice": "Chọn một đáp án.",
-  "matching": "Chọn mục phù hợp với thông tin trong đoạn nghe.",
-  "completion": null,
-  "form-completion": "Form Completion · Điền thông tin vào biểu mẫu.",
-  "note-completion": "Note Completion · Điền từ hoặc số vào phần ghi chú.",
-};
-
 export function PracticeAttempt({ id, accountId, screen }: { id: string; accountId: string; screen: AttemptScreen }) {
   const { state, runner } = usePracticeAttempt(id, accountId, screen);
-  const [index, setIndex] = useState(0);
-  const [flags, setFlags] = useState<number[]>([]);
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<"listening" | "submit">();
+  const [completingListening, setCompletingListening] = useState(false);
+  const [phaseError, setPhaseError] = useState("");
   const [writing, setWriting] = useState(false);
+  const [showToeicQuestions, setShowToeicQuestions] = useState(true);
+  const writes = useRef(Promise.resolve());
   const snapshot = state.snapshot;
-  if (!snapshot) return <main className="study-page"><div className="card card-pad">
-    <p role="status">{state.status}</p><button className="btn" type="button" onClick={() => void runner?.retry()}>Thử lại</button>
-    {" "}<Link href={catalog()}>Về thư viện</Link>
+  if (!snapshot) return <main className="study-page" lang="en"><div className="card card-pad">
+    <p role="status">{attemptStatusLabel(state.status, true)}</p><button className="btn" type="button" onClick={() => void runner?.retry()}>Retry</button>
+    {" "}<Link href={catalog()}>Back to practice</Link>
   </div></main>;
 
-  const question = snapshot.questions[index] ?? snapshot.questions[0];
   const ielts = snapshot.test.exam === "ielts";
-  const ieltsListening = snapshot.test.skill === "listening";
-  const toeicParts = !ielts && snapshot.questions[0]?.part ? snapshot.questions.flatMap((item, i) =>
-    item.part && item.part !== snapshot.questions[i - 1]?.part ? [{ part: item.part, index: i }] : []) : [];
-  const completion = question.questionType === "completion" || question.questionType === "form-completion" ||
-    question.questionType === "note-completion";
-  const audioParts = ieltsListening ? snapshot.questions.flatMap((item, i) =>
-    item.listening && item.listening.id !== snapshot.questions[i - 1]?.listening?.id ? [{ clip: item.listening, index: i }] : []) : [];
-  const instructions = question.questionType && questionInstructions[question.questionType];
-  const pending = state.draft.pending.filter(item => item.mutation.questionId === question.id);
-  const conflict = pending.find(item => item.conflict)?.conflict;
   const displayed = {
     ...state.saved, ...Object.fromEntries(state.draft.pending.map(item => [item.mutation.questionId, item.mutation.answer])),
   };
-  const count = Object.values(displayed).filter(Boolean).length;
+  const count = answeredQuestions(snapshot.questions, displayed).size;
   const total = snapshot.questions.length;
-  const locked = Boolean(state.draft.submitKey) || state.remaining === 0 || !state.storageReady;
-  const time = state.remaining === null ? "Không giới hạn" :
+  const inListeningPhase = snapshot.toeicPhase === "listening";
+  const timeExpired = state.remaining === 0;
+  const listeningExpired = inListeningPhase && timeExpired;
+  const locked = Boolean(state.draft.submitKey) || !state.storageReady;
+  const answersDisabled = locked || timeExpired || writing;
+  const actionDisabled = locked || (timeExpired && !inListeningPhase) || writing || completingListening || state.draft.pending.length > 0;
+  const unansweredListening = inListeningPhase ? snapshot.questions.filter(item => item.part && item.part <= 4 && !displayed[item.id]).length : 0;
+  const time = state.remaining === null ? "Untimed" :
     `${Math.floor(state.remaining / 60).toString().padStart(2, "0")}:${(state.remaining % 60).toString().padStart(2, "0")}`;
-  const labelFor = (answer?: string) => question.options.find(option => option.id === answer)?.text || answer || "Bỏ trống";
-
-  async function record(choice: string) {
+  const timer = <div className="exam-time" aria-label="Time remaining"><Icon name="clock" /><span>{time}</span></div>;
+  async function record(choice: string, questionId: string) {
+    if (!runner) return;
     setWriting(true);
-    try { await runner?.answer(question.id, choice); }
-    finally { setWriting(false); }
+    const write = writes.current.then(() => runner.answer(questionId, choice));
+    writes.current = write;
+    try { await write; }
+    finally { if (writes.current === write) setWriting(false); }
   }
 
-  return <div className={`exam-shell${ielts ? " ielts-exam" : ""}`}>
-    <header className="exam-top">
+  function confirmListening() {
+    setPhaseError("");
+    setConfirm("listening");
+  }
+
+  async function finishListening() {
+    setCompletingListening(true);
+    setPhaseError("");
+    try {
+      if (await runner?.completeListening()) setConfirm(undefined);
+      else setPhaseError("Could not start Reading. Check that your answers are saved and try again.");
+    } finally { setCompletingListening(false); }
+  }
+
+  const submit = <button type="button" className={`btn ${ielts ? "btn-red" : "btn-primary"}${inListeningPhase ? " complete-listening" : ""}`}
+    disabled={ielts ? locked || timeExpired : actionDisabled} onClick={() => inListeningPhase ? confirmListening() : setConfirm("submit")}>
+    {inListeningPhase ? "Finish Listening" : "Submit"}
+  </button>;
+  const testTitle = (snapshot.sourceAttemptId ? "Retry · " : "") +
+    (ielts ? ieltsTitle(snapshot.test.title) : snapshot.test.title.replace("Đề mẫu DailyEnglish", "DailyEnglish sample test"));
+  const fullListeningAudio = !ielts && inListeningPhase && !listeningExpired && snapshot.fullListeningClipId
+    ? <ListeningPlayer key={snapshot.fullListeningClipId} attemptId={snapshot.id} compact showImage={false} english
+        clip={{ id: snapshot.fullListeningClipId, hasImage: false }} />
+    : undefined;
+  const toggleToeicQuestions = <button type="button" className={toeicStyles.navigationToggle}
+    aria-expanded={showToeicQuestions} aria-controls="toeic-question-list"
+    aria-label={showToeicQuestions ? "Hide question list" : "Show question list"}
+    title={showToeicQuestions ? "Hide question list" : "Show question list"}
+    onClick={() => setShowToeicQuestions(visible => !visible)}>
+    <Icon name="grid" width={18} height={18} /><span>Questions</span>
+  </button>;
+
+  const renderHeader = (audio?: ReactNode, sectionLabel?: string, readingControls?: ReactNode) =>
+    <header className="exam-top" data-audio={audio ? true : undefined}>
       <div className="exam-brand"><Link href={snapshot.sourceAttemptId ? practiceAttemptHref(snapshot.sourceAttemptId, "mistakes") : catalog(snapshot.test)}
-        aria-label={snapshot.sourceAttemptId ? "Về câu sai của bài gốc" : "Về thư viện và giữ bản nháp"} className="brand-mark">D</Link>
-        <div className="exam-title"><strong>{snapshot.sourceAttemptId ? "Luyện lại câu sai · " : ""}{snapshot.test.title}</strong>
-          <span>Target {targetLabel(snapshot.target, snapshot.targetCorrect, total)} · {snapshot.mode === "simulation" ? "Mô phỏng" : "Luyện tập"}</span></div>
+        aria-label={snapshot.sourceAttemptId ? "Back to original answers" : "Back to practice and keep draft"} className="brand-mark">D</Link>
+        <div className="exam-title"><strong title={testTitle}>{testTitle}</strong>
+          <span>{sectionLabel && sectionLabel + " · "}Target {targetLabel(snapshot.target, snapshot.targetCorrect, total, true)} · {snapshot.mode === "simulation" ? "Simulation" : "Practice"}</span></div>
       </div>
-      <span role="status" className="save-state">{state.status}</span>
-      <div className="exam-time"><Icon name="clock" /><span>{time}</span></div>
-      <button type="button" className={`btn ${ielts ? "btn-red" : "btn-primary"}`} disabled={locked || writing || state.draft.pending.length > 0}
-        onClick={() => setConfirm(true)}>Nộp bài</button>
-    </header>
-    <div className="exam-layout">
-      <aside className="question-nav"><h3>Danh sách câu hỏi</h3><p>{count}/{total} câu đã trả lời</p>
-        <div className="question-grid">{snapshot.questions.map((q, i) =>
-          <button key={q.id} type="button" className={`qnum ${displayed[q.id] ? "done" : ""} ${index === i ? "active" : ""} ${flags.includes(i) ? "flagged" : ""}`}
-            aria-label={`Câu ${q.order}`} aria-current={index === i} onClick={() => setIndex(i)}>{q.order}</button>)}</div>
-      </aside>
-      <main className="exam-content">
-        {toeicParts.length > 1 && <nav className="reading-question-picker listening-part-picker" aria-label="Các Part TOEIC">
-          {toeicParts.map(({ part, index }) => <button type="button" key={part}
-            className={`btn btn-sm ${question.part === part ? "btn-primary" : ""}`} aria-current={question.part === part}
-            onClick={() => setIndex(index)}>Part {part}</button>)}
-        </nav>}
-        {audioParts.length > 1 && snapshot.test.part === 0 && !snapshot.test.selection && <nav className="reading-question-picker listening-part-picker" aria-label="Các phần IELTS Listening">
-          {audioParts.map(({ clip, index }, part) => <button type="button" key={clip.id}
-            className={`btn btn-sm ${question.listening?.id === clip.id ? "btn-red" : ""}`}
-            aria-current={question.listening?.id === clip.id} onClick={() => setIndex(index)}>Part {part + 1}</button>)}
-        </nav>}
-        {(ielts || toeicParts.length > 1) && <label className="reading-question-picker">Chuyển câu
-          <select value={index} onChange={event => setIndex(Number(event.target.value))}>
-            {snapshot.questions.map((item, i) => <option value={i} key={item.id}>Câu {item.order}{displayed[item.id] ? " · Đã trả lời" : ""}</option>)}
-          </select>
-        </label>}
-        <div className={`exam-workspace mock-exam-workspace${question.passage || question.listening ? " has-passage" : ""}`}>
-        {question.listening && <ListeningPlayer key={question.listening.id} attemptId={id} clip={question.listening} />}
-        {question.passage && <section className="card passage-card" aria-label="Đoạn đọc">
-          <div className="passage-body"><h2>{question.passage.title}</h2>
-            <PassageDocuments passage={question.passage} />
-          </div>
-        </section>}
-        <article className="card question-card">
-          <div className="question-count">Câu {question.order} / {total}</div>
-          <div className="section-title"><h2>{question.prompt}</h2>
-            <button type="button" className="btn" aria-pressed={flags.includes(index)}
-              onClick={() => setFlags(flags.includes(index) ? flags.filter(item => item !== index) : [...flags, index])}>{flags.includes(index) ? "Bỏ dấu" : "Đánh dấu"}</button>
-          </div>
-          {instructions && <p>{instructions}</p>}
-          {completion ?
-            <CompletionAnswer key={question.id} value={displayed[question.id] ?? ""} maxWords={question.maxWords ?? 1}
-              listening={ieltsListening} disabled={locked || writing || Boolean(conflict)} save={record} /> :
-          <div className="answers">{question.options.map(option =>
-            <button type="button" key={option.id} disabled={locked || writing || Boolean(conflict)} aria-pressed={displayed[question.id] === option.id}
-              className={`answer ${displayed[question.id] === option.id ? "selected" : ""}`}
-              onClick={() => void record(option.id)}>
-              {question.questionType !== "matching-headings" && question.questionType !== "true-false-not-given" && <span className="answer-key">{option.label}</span>}
-              {option.text && <span>{option.text}</span>}
-            </button>)}</div>}
-          {conflict && <div className="card card-pad" role="group" aria-label="Xung đột đáp án">
-            <p>{conflict.message}</p>
-            <p>Trên máy chủ <strong>{labelFor(conflict.serverAnswer?.answer)}</strong></p>
-            <p>Bản nháp của bạn <strong>{labelFor(displayed[question.id])}</strong></p>
-            <div className="question-actions">
-              <button type="button" className="btn" onClick={() => void runner?.resolve(question.id, false)}>Dùng đáp án máy chủ</button>
-              <button type="button" className="btn btn-primary" onClick={() => void runner?.resolve(question.id, true)}>Giữ bản nháp</button>
-            </div>
-          </div>}
-          <div className="question-actions">
-            <button type="button" className="btn" onClick={() => setIndex(index - 1)} disabled={!index}>Câu trước</button>
-            {state.draft.pending.length > 0 && <button type="button" className="btn" onClick={() => void runner?.retry()}>Thử đồng bộ</button>}
-            <button type="button" className="btn btn-primary" onClick={() => setIndex(index + 1)} disabled={index >= total - 1}>Câu tiếp theo</button>
-          </div>
-        </article>
-      </div><PracticeSourceCredit source={snapshot.test.source} /></main>
-    </div>
-    {confirm && <div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="submit-title">
-      <h2 id="submit-title">Nộp bài</h2>
-      <p>{count === total ? "Bạn đã trả lời toàn bộ câu hỏi." : `Bạn còn ${total - count} câu chưa trả lời.`}</p>
+      {audio && <div className={ielts ? ieltsStyles.headerMedia : toeicStyles.headerMedia}>{audio}</div>}
+      <div className="exam-controls">
+        <span role="status" className="save-state">{attemptStatusLabel(state.status, true)}</span>
+        {readingControls}
+        {ielts ? <div className={ieltsStyles.submission}>{timer}{submit}</div> : <>{timer}{submit}</>}
+      </div>
+    </header>;
+
+  return <div lang="en" className={`exam-shell api-exam-shell ${ielts ? "ielts-exam " + ieltsStyles.shell : toeicStyles.shell}`}>
+    {!ielts && renderHeader(fullListeningAudio, undefined, toggleToeicQuestions)}
+    {!ielts ? <ToeicPartWorkspace key={snapshot.id} snapshot={snapshot} displayed={displayed} pending={state.draft.pending}
+      disabled={answersDisabled || completingListening} listeningExpired={listeningExpired}
+      canCompleteListening={!actionDisabled} showNavigation={showToeicQuestions} answer={(questionId, choice) => record(choice, questionId)}
+      resolve={(questionId, keepLocal) => void runner?.resolve(questionId, keepLocal)} retry={() => void runner?.retry()}
+      onCompleteListening={confirmListening} /> : <IeltsAttemptWorkspace key={snapshot.id} snapshot={snapshot} renderHeader={renderHeader}
+      displayed={displayed} pending={state.draft.pending} disabled={locked || timeExpired} answer={record}
+      requestSubmit={locked || timeExpired ? undefined : () => setConfirm("submit")}
+      resolve={(questionId, keepLocal) => runner?.resolve(questionId, keepLocal) ?? Promise.resolve()} retry={() => void runner?.retry()} />}
+    {confirm === "listening" && inListeningPhase && <div className="modal-backdrop">
+      <section className="modal listening-confirm" role="dialog" aria-modal="true" aria-labelledby="listening-confirm-title" aria-describedby="listening-confirm-description">
+        <h2 id="listening-confirm-title">Finish Listening?</h2>
+        <p id="listening-confirm-description">
+          {unansweredListening ? `${unansweredListening} Listening questions are unanswered. ` : "You answered all Listening questions. "}
+          Confirming stops the audio, locks Listening, and starts Part 5 with 70 minutes for Reading.
+        </p>
+        {phaseError && <p role="alert">{phaseError}</p>}
+        <div className="modal-actions">
+          <button type="button" className="btn" disabled={completingListening} onClick={() => setConfirm(undefined)}>Back to Listening</button>
+          <button type="button" className="btn btn-primary" disabled={actionDisabled} onClick={() => void finishListening()}>
+            {completingListening ? "Starting Reading…" : "Start Reading"}
+          </button>
+        </div>
+      </section>
+    </div>}
+    {confirm === "submit" && <div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="submit-title">
+      <h2 id="submit-title">Submit test</h2>
+      <p>{count} of {total} questions answered.</p>
+      {(writing || state.draft.pending.length > 0) && <p role="status">Waiting for answers to save.</p>}
       <div className="modal-actions">
-        <button type="button" className="btn" onClick={() => setConfirm(false)}>Quay lại</button>
-        <button type="button" className={`btn ${ielts ? "btn-red" : "btn-primary"}`} disabled={locked || writing || state.draft.pending.length > 0}
-          onClick={() => { setConfirm(false); void runner?.submit(); }}>Xác nhận nộp bài</button>
+        <button type="button" className="btn" onClick={() => setConfirm(undefined)}>Back to test</button>
+        <button type="button" className={`btn ${ielts ? "btn-red" : "btn-primary"}`} disabled={actionDisabled}
+          onClick={() => { setConfirm(undefined); void runner?.submit(); }}>Confirm submission</button>
       </div>
     </section></div>}
   </div>;
 }
 
-function CompletionAnswer({ value, maxWords, listening, disabled, save }: {
-  value: string; maxWords: number; listening: boolean; disabled: boolean; save: (answer: string) => Promise<void>;
+export function PracticeReview({ id, screen, showAll, viewer }: {
+  id: string; screen: "results" | "mistakes"; showAll?: boolean; viewer: StudyViewer;
 }) {
-  const [input, setInput] = useState<string | null>(null);
-  const [error, setError] = useState(false);
-  const answer = input ?? value;
-  const normalized = answer.trim().replace(/\s+/g, " ");
-
-  async function commit() {
-    if (disabled || input === null) return;
-    if (normalized && normalized.split(" ").length > maxWords) { setError(true); return; }
-    if (normalized !== value) await save(normalized);
-    setInput(previous => previous === input ? null : previous);
-  }
-
-  return <form className="completion-answer field" onSubmit={event => { event.preventDefault(); void commit(); }}>
-    <label htmlFor="reading-answer">Đáp án của bạn</label>
-    <input id="reading-answer" type="text" value={answer} maxLength={120} autoComplete="off" spellCheck={false}
-      aria-describedby="reading-word-limit" aria-invalid={error} disabled={disabled}
-      onChange={event => { setInput(event.target.value); setError(false); }}
-      onBlur={event => { if (!event.currentTarget.form?.contains(event.relatedTarget)) void commit(); }} />
-    <p id="reading-word-limit">Dùng tối đa {maxWords} {listening ? "từ hoặc số từ đoạn nghe." : "từ trong đoạn đọc."}</p>
-    {error && <p role="alert">Đáp án vượt quá giới hạn số từ.</p>}
-    <button type="submit" className="btn btn-red" disabled={disabled || input === null}>Lưu đáp án</button>
-  </form>;
-}
-
-function PassageDocuments({ passage }: { passage: ReadingPassage }) {
-  return <div className="reading-documents" lang="en">{passage.documents.map((document, index) =>
-    <div className="reading-document" key={index}>{document}</div>)}</div>;
-}
-
-export function PracticeReview({ id, screen, showAll }: { id: string; screen: "results" | "mistakes"; showAll?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<AttemptResult | AttemptReview>();
   const [message, setMessage] = useState("Đang tải…");
@@ -243,14 +219,14 @@ export function PracticeReview({ id, screen, showAll }: { id: string; screen: "r
   }, [isReview, showAll]);
   const result = isReview || !data ? mistakeResult : data;
   const test = result?.test;
-  const ielts = test?.exam === "ielts";
+  const ielts = test?.exam === "ielts" || Boolean(isReview && data.questions.some(item => item.sourceDirections));
   const ieltsListening = test?.skill === "listening";
   const examLabel = ielts ? (ieltsListening ? "IELTS Listening" : "IELTS Reading") : test?.part ? `TOEIC Part ${test.part}` : "TOEIC";
-  return <main className={`study-page page ${screen === "results" ? "results-page" : "mistakes-page"} ${ielts ? "ielts-theme" : "toeic-results"}`}><div className="page-inner">
+  return <StudyPage viewer={viewer} active="practice" pageClass={`${screen === "results" ? "results-page" : "mistakes-page"} ${ielts ? "ielts-theme" : "toeic-results"}`}>
     <header className="page-head">
       <div><p className="eyebrow">{result?.sourceAttemptId ? "Luyện lại câu sai" : test ? examLabel : "Luyện đề"}</p>
         <h1>{screen === "results" ? "Kết quả bài làm" : showAll ? "Đáp án và giải thích" : "Xem lại câu sai"}</h1></div>
-      <div className="question-actions"><Link className="btn" href={catalog(test)}>Về thư viện</Link>
+      <div className="page-actions"><Link className="btn" href={catalog(test)}>Về thư viện</Link>
         {result?.sourceAttemptId && <Link className="btn" href={practiceAttemptHref(result.sourceAttemptId, "results")}>Kết quả bài gốc</Link>}
         {screen === "results" ? <>
           <Link className="btn" href={reviewHref}>Xem câu sai</Link>
@@ -272,18 +248,7 @@ export function PracticeReview({ id, screen, showAll }: { id: string; screen: "r
       <PracticeSourceCredit source={test?.source} />
       <AttemptVocabularyPanel attemptId={id} exam={test?.exam} />
       {!showAll && data.mistakeCount === 0 && <div className="card card-pad">Bạn đã trả lời đúng tất cả các câu.</div>}
-      {data.questions.filter(item => showAll || !item.isCorrect).map(item => <article className="card card-pad" key={item.questionId} id={`question-${item.questionId}`}>
-        <p className="eyebrow">Câu {item.order} · {item.isCorrect ? "Đúng" : item.selectedAnswer ? "Sai" : "Bỏ trống"}</p><h2>{item.prompt}</h2>
-        <p>Bạn chọn <strong>{ielts ? item.selectedText || "Bỏ trống" : item.selectedAnswer ? `${item.selectedAnswer}. ${item.selectedText}` : "Bỏ trống"}</strong></p>
-        <p>Đáp án đúng <strong>{item.options.length ? `${item.correctAnswer}. ${item.correctText}` : item.correctText}</strong></p>
-        {showAll && item.options.length > 0 && <ul aria-label="Các lựa chọn">{item.options.map(option =>
-          <li key={option.id}>{option.label}. {option.text}</li>)}</ul>}
-        <p><strong>Giải thích</strong> · {item.explanation}</p>
-        {item.passage && <details><summary>{item.passage.title}</summary>
-          <PassageDocuments passage={item.passage} />
-        </details>}
-        {item.vocabularyLemma && <SaveMistakeWord id={id} questionId={item.questionId} lemma={item.vocabularyLemma} alreadySaved={item.vocabularySaved} />}
-      </article>)}
+      <ReviewQuestions id={id} items={data.questions} showAll={Boolean(showAll)} ielts={ielts} ieltsListening={ieltsListening} />
     </> : <section className="card result-hero">
       <div className="score-ring" style={{ "--score-progress": `${data.correctCount / data.totalCount * 100}%`,
         background: `conic-gradient(var(${ielts ? "--ielts" : "--toeic"}) ${data.correctCount / data.totalCount * 100}%, #e3ebf5 0)` } as CSSProperties}>
@@ -305,9 +270,51 @@ export function PracticeReview({ id, screen, showAll }: { id: string; screen: "r
         {data.xpEligibility === "too-fast" && <p>Thời gian làm bài dưới ngưỡng nhận XP.</p>}
       </div>
     </section>}
-    {data && test && (practiceScreen(test) === "listening" || test.selection?.scope === "full") &&
+    {data && test && (practiceScreen(test) === "listening" || test.exam === "toeic" && test.selection?.scope === "full") &&
       <ListeningReview attemptId={id} />}
-  </div></main>;
+  </StudyPage>;
+}
+
+function ReviewQuestions({ id, items, showAll, ielts, ieltsListening }: {
+  id: string; items: Mistake[]; showAll: boolean; ielts: boolean; ieltsListening: boolean;
+}) {
+  const visible = items.filter(item => showAll || !item.isCorrect);
+  return getSourceBlocks(visible).map(block => {
+    const renderedContexts = new Set<string>();
+    return <Fragment key={block.questions[0].questionId}>
+      {block.directions && <div className={ieltsStyles.reviewDirections}>
+        <GroupDirections questions={block.questions} text={block.directions} />
+      </div>}
+      {block.questions.map(item => {
+        const context = block.directions ? completionPrompt(item.prompt)?.context : undefined;
+        const showContext = !context || !renderedContexts.has(context);
+        if (context) renderedContexts.add(context);
+        const selectedAnswer = !ielts && item.selectedAnswer
+          ? formatToeicAnswer(item.selectedAnswer, item.selectedText)
+          : item.selectedText || "Bỏ trống";
+        const correctAnswer = item.options.length
+          ? ielts ? `${item.correctAnswer}. ${item.correctText}` : formatToeicAnswer(item.correctAnswer, item.correctText)
+          : item.correctText;
+        return <article className="card card-pad" key={item.questionId} id={`question-${item.questionId}`}>
+          <p className="eyebrow">Câu {item.order} · {item.isCorrect ? "Đúng" : item.selectedAnswer ? "Sai" : "Bỏ trống"}</p>
+          <PracticeQuestionPrompt prompt={item.prompt} sourceDirections={block.directions} showContext={showContext} />
+          <p>Bạn chọn <strong>{selectedAnswer}</strong></p>
+          <p>Đáp án đúng <strong>{correctAnswer}</strong></p>
+          {showAll && item.options.length > 0 && <ul aria-label="Các lựa chọn">{item.options.map(option =>
+            <li key={option.id}>{ielts ? `${option.label}. ${option.text}` : formatToeicAnswer(option.label, option.text)}</li>)}</ul>}
+          <p><strong>Giải thích</strong> · {item.explanation}</p>
+          {item.imageId && <div className="listening-media">
+            <ListeningQuestionImage attemptId={id} clipId={item.imageId}
+              alt={ielts && !ieltsListening ? "Sơ đồ của bài đọc" : "Ảnh của câu hỏi Listening"} />
+          </div>}
+          {item.passage && <details><summary>{item.passage.title}</summary>
+            <PassageDocuments passage={item.passage} />
+          </details>}
+          {item.vocabularyLemma && <SaveMistakeWord id={id} questionId={item.questionId} lemma={item.vocabularyLemma} alreadySaved={item.vocabularySaved} />}
+        </article>;
+      })}
+    </Fragment>;
+  });
 }
 
 function RetryMistakes({ id, test, count, activeId }: { id: string; test: PracticeTestSummary; count: number; activeId?: string }) {

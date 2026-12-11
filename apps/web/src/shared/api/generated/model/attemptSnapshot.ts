@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.4.0
  */
 import type { AttemptSnapshotMode } from './attemptSnapshotMode';
+import type { AttemptSnapshotToeicPhase } from './attemptSnapshotToeicPhase';
 import type { AttemptStatus } from './attemptStatus';
 import type { PracticeTestSummary } from './practiceTestSummary';
 import type { Question } from './question';
@@ -23,6 +24,8 @@ export interface AttemptSnapshot {
   target?: ScoreTarget;
   scoring?: ScoreReference;
   sourceAttemptId?: string;
+  fullListeningClipId?: string;
+  toeicPhase?: AttemptSnapshotToeicPhase;
   startedAt: string;
   /** @nullable */
   expiresAt: string | null;

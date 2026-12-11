@@ -26,9 +26,9 @@ internal sealed class EtlMediaStorage : IDisposable
 
     public async Task<byte[]?> Read(string key, string sha256, int size, CancellationToken ct)
     {
-        if (client is null || bucket is null || size is < 1 or > 8 * 1024 * 1024) return null;
+        if (client is null || bucket is null || size is < 1 or > EtlDraftV2Rules.MaxFullAudioBytes) return null;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+        deadline.CancelAfter(TimeSpan.FromSeconds(size > 8 * 1024 * 1024 ? 20 : 5));
         try
         {
             using var response = await client.GetObjectAsync(bucket, key, deadline.Token);

@@ -32,7 +32,7 @@ const learner = process.argv.some(argument => ["--publish", "--wikibooks"].inclu
 const good = { fixture: "office-sentences" };
 const adminPage = await fetch(origin + "/admin/etl", { headers: { Cookie: admin } });
 assert.equal(adminPage.status, 200);
-assert.match(await adminPage.text(), /Chạy import mẫu/);
+assert.match(await adminPage.text(), /Crawl đề mới/);
 await call(endpoint, 401);
 await call(endpoint, 403, { cookie: learner, body: good });
 await call(endpoint, 403, { cookie: admin, body: good, requestOrigin: "http://localhost:3010" });

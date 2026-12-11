@@ -50,6 +50,13 @@
   font-size: 1.125rem;
 }
 
+.wordActions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 @media (max-width: 850px) {
   .editor {
     grid-template-columns: minmax(0, 1fr);

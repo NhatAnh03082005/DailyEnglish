@@ -1,0 +1,103 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.launchFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.launchFields label {
+  display: grid;
+  flex: 0 1 26rem;
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+}
+
+.launchHint {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+.collectionActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.collectionActions h2,
+.collectionActions p {
+  margin: 0;
+}
+
+.collectionActions p {
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.jobRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, max-content) max-content;
+  align-items: center;
+  gap: 16px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.jobRow:last-child {
+  border-bottom: 0;
+}
+
+.jobInfo {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.jobInfo small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.jobInfo small[data-error] {
+  color: #b91c1c;
+}
+
+.jobStatus {
+  justify-self: start;
+}
+
+.detail {
+  overflow-wrap: anywhere;
+}
+
+.detail audio {
+  max-width: 100%;
+}
+
+.detailHeading {
+  scroll-margin-block-start: 16px;
+}
+
+@media (max-width: 600px) {
+  .launchFields label,
+  .launchFields button {
+    flex: 1 0 100%;
+  }
+
+  .jobRow {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 8px 12px;
+  }
+
+  .jobInfo {
+    grid-column: 1 / -1;
+  }
+}

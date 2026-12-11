@@ -20,7 +20,7 @@ const groups = {
   sets: [["test-vocabulary-sets-local.mjs"]],
   release: [
     ["test-etl-local.mjs", "--publish", "--docker-lease"], ["test-etl-v2-local.mjs"], ["test-etl-connectors-local.mjs"],
-    ["test-etl-publication-local.mjs"], ["test-release-recovery-local.mjs"],
+    ["test-etl-publication-local.mjs"], ["test-study4-crawl-local.mjs"], ["test-release-recovery-local.mjs"],
   ],
   upgrade: [["test-upgrade-local.mjs"]],
 };

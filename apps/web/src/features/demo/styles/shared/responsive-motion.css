@@ -27,9 +27,8 @@
   .practice-filters { grid-template-columns: 1fr; }
   .refinement-fields.compact { width: 100%; margin-left: 0; }
   .practice-search { grid-column: auto; }
-  .setup-summary { grid-template-columns: 1fr; }
-  .setup-summary > div { padding: 5px 4px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
-  .setup-summary > div:last-child { border-bottom: 0; }
+  .setup-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 8px; }
+  .setup-summary > div { padding-inline: 4px; }
   .setup-mode-switch,
   .setup-fields { grid-template-columns: 1fr; }
   .setup-modal .modal-actions { flex-direction: column-reverse; }

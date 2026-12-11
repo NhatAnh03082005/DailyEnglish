@@ -231,8 +231,8 @@ Thứ hạng tuần được đặt lại theo chu kỳ, nhưng tổng XP suốt
 
 ### 11.1. Nguồn dữ liệu
 
-- Study4.
-- DOL Tự Học.
+- Study4 cho TOEIC Reading và Listening.
+- DOL Tự Học cho IELTS Reading và Listening.
 
 Dự án đã có quyền sử dụng dữ liệu từ hai nguồn. Mỗi nội dung vẫn cần lưu nguồn gốc, URL và thời điểm nhập để phục vụ kiểm tra và cập nhật.
 

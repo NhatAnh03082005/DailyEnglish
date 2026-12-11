@@ -299,6 +299,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AnswerConflict'
+  /attempts/{attemptId}/complete-listening:
+    post:
+      operationId: completeAttemptListening
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Xác nhận hoàn thành Listening và trả về trạng thái bài làm đã cập nhật.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptSnapshot'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /attempts/{attemptId}/submit:
     post:
       operationId: submitAttempt
@@ -709,6 +729,44 @@ paths:
         '200': { $ref: '#/components/responses/VocabularySetDetail' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /vocabulary/sets/{id}/words:
+    post:
+      operationId: savePublishedVocabularyWord
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [occurrenceId]
+              properties:
+                occurrenceId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Từ đã lưu từ bộ TOEIC hoặc bản ghi hiện có.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedWord' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /vocabulary/sets/{id}/media/{occurrenceId}/audio:
+    get:
+      operationId: readPublishedVocabularyWordAudio
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: occurrenceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Phát âm tiếng Anh của một từ trong bộ TOEIC đã xuất bản.
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        '206': { description: Một phần tệp âm thanh. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /vocabulary/words:
     get:
       operationId: listVocabularyWords
@@ -787,6 +845,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
   /vocabulary/quiz/{quizId}:
@@ -1412,6 +1472,30 @@ components:
           type: integer
           minimum: 1
           maximum: 7
+        choiceGroup:
+          $ref: '#/components/schemas/ChoiceGroup'
+        sourceGroup:
+          type: integer
+          minimum: 1
+          maximum: 40
+          description: Source question group number within its section or passage.
+        sourceDirections:
+          type: string
+          maxLength: 1200
+          description: Original source instructions for the question group.
+    ChoiceGroup:
+      type: object
+      required: [id, size]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID câu đầu của nhóm dùng để lưu các đáp án chung.
+        size:
+          type: integer
+          minimum: 1
+          maximum: 3
+          description: Số đáp án được chọn trong nhóm.
     ListeningClip:
       type: object
       required: [id, hasImage]
@@ -1421,7 +1505,7 @@ components:
         title: { type: string }
     ListeningTranscript:
       type: object
-      required: [clipId, hasImage, questionOrders, lines]
+      required: [clipId, hasImage, questionOrders, lines, isAutomatic]
       properties:
         clipId: { type: string, format: uuid }
         hasImage: { type: boolean }
@@ -1432,6 +1516,7 @@ components:
         lines:
           type: array
           items: { type: string }
+        isAutomatic: { type: boolean }
     ReadingPassage:
       type: object
       required: [id, title, documents]
@@ -1447,6 +1532,32 @@ components:
           maxItems: 3
           items:
             type: string
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReadingTable"
+    ReadingTable:
+      type: object
+      required: [documentIndex, start, length, rows]
+      properties:
+        documentIndex: { type: integer, minimum: 0, maximum: 2 }
+        start: { type: integer, minimum: 0, description: UTF-16 offset in the plain-text document. }
+        length: { type: integer, minimum: 1, description: Number of UTF-16 code units represented by the table. }
+        caption: { type: string }
+        rows:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/ReadingTableCell"
+    ReadingTableCell:
+      type: object
+      required: [text, header, rowSpan, columnSpan]
+      properties:
+        text: { type: string }
+        header: { type: boolean }
+        rowSpan: { type: integer, minimum: 1, maximum: 150 }
+        columnSpan: { type: integer, minimum: 1, maximum: 30 }
     SavedAnswer:
       type: object
       required: [questionId, answer]
@@ -1476,6 +1587,10 @@ components:
         scoring:
           $ref: '#/components/schemas/ScoreReference'
         sourceAttemptId: { type: string, format: uuid }
+        fullListeningClipId: { type: string, format: uuid }
+        toeicPhase:
+          type: string
+          enum: [listening, reading]
         startedAt:
           type: string
           format: date-time
@@ -1508,7 +1623,7 @@ components:
           format: uuid
         answer:
           type: string
-          description: Mã lựa chọn hoặc câu trả lời cho câu điền từ. Chuỗi rỗng xóa câu điền từ.
+          description: Mã lựa chọn, câu điền từ hoặc mảng JSON các mã lựa chọn gửi theo ID nhóm. Chuỗi rỗng xóa câu điền từ. Mảng rỗng xóa lựa chọn của nhóm.
           maxLength: 120
         clientMutationId:
           type: string
@@ -1534,7 +1649,7 @@ components:
       properties:
         code:
           type: string
-          enum: [answer_conflict, mutation_key_reused, attempt_locked, attempt_expired]
+          enum: [answer_conflict, mutation_key_reused, attempt_locked, attempt_expired, listening_completed, listening_expired]
         message:
           type: string
         serverRevision:
@@ -1639,6 +1754,20 @@ components:
           type: boolean
         passage:
           $ref: '#/components/schemas/ReadingPassage'
+        imageId:
+          type: string
+          format: uuid
+        part:
+          type: integer
+          minimum: 1
+          maximum: 7
+        sourceGroup:
+          type: integer
+          minimum: 1
+          maximum: 40
+        sourceDirections:
+          type: string
+          maxLength: 1200
     SaveWordRequest:
       type: object
       required: [lemma, sourceAttemptId, sourceQuestionId, exam]
@@ -1676,8 +1805,9 @@ components:
         meaning: { type: string }
         phonetic: { type: string }
         context: { type: string }
-        sourceAttemptId: { type: string, format: uuid }
-        sourceQuestionId: { type: string, format: uuid }
+        sourceAttemptId: { type: string, format: uuid, nullable: true }
+        sourceQuestionId: { type: string, format: uuid, nullable: true }
+        sourceSetId: { type: string, format: uuid, nullable: true }
         sourceTitle: { type: string }
         sourceKind: { $ref: '#/components/schemas/SavedWordSourceKind' }
         sourceOccurrenceId: { type: string, format: uuid, nullable: true }
@@ -1725,11 +1855,16 @@ components:
         testVersionId: { type: string, format: uuid }
         versionNumber: { type: integer }
         sourceTitle: { type: string }
+        hasAudio: { type: boolean }
     VocabularySetDetail:
       type: object
       required: [set, words]
       properties:
         set: { $ref: '#/components/schemas/VocabularySetSummary' }
+        savedLemmas:
+          type: array
+          nullable: true
+          items: { type: string }
         words:
           type: array
           items: { $ref: '#/components/schemas/VocabularySetWord' }
@@ -1806,6 +1941,7 @@ components:
       required: [sessionId, exam, dueOnly]
       properties:
         sessionId: { type: string, format: uuid }
+        setId: { type: string, format: uuid }
         exam: { $ref: '#/components/schemas/ExamType' }
         dueOnly: { type: boolean }
         mode: { $ref: '#/components/schemas/VocabularyQuizMode' }

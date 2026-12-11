@@ -55,7 +55,7 @@ export type DemoOptions = {
     initials: string;
     role: "learner" | "admin";
     xp: string;
-    streak: number;
+    streak: number | "–";
     isMock: boolean;
   };
 };

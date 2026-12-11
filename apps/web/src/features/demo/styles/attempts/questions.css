@@ -1,6 +1,7 @@
 .question-card { padding: 22px; position: relative; }
 .question-count { color: var(--toeic); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
-.question-card h2 { margin: 15px 0 20px; font: 700 19px/1.5 "DM Sans"; }
+.question-card h2 { margin: 15px 0 20px; font: 700 19px/1.5 "DM Sans"; white-space: pre-line; }
+.api-exam-shell .question-card h2 { min-width: 0; overflow-wrap: anywhere; }
 .answers { display: grid; gap: 10px; }
 .answer { width: 100%; min-height: 54px; border: 1px solid var(--line-strong); border-radius: 12px; background: white; padding: 11px 14px; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; line-height: 1.45; }
 .answer:hover { border-color: #a7bae5; background: #f9fbff; }
@@ -8,3 +9,8 @@
 .answer-key { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: 0 0 auto; background: #f1f3f7; font-weight: 800; font-size: 13px; }
 .selected .answer-key { background: var(--toeic); color: white; }
 .question-actions { display: flex; justify-content: space-between; gap: 10px; position: absolute; left: 22px; right: 22px; bottom: 22px; }
+
+@media (max-width: 400px) {
+  .api-exam-shell .question-card > .section-title { flex-wrap: wrap; }
+  .api-exam-shell .question-card > .section-title .btn { white-space: nowrap; }
+}

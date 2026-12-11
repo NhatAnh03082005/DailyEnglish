@@ -101,6 +101,7 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
             version.Property(e => e.PublishedAt).HasColumnName("published_at");
             version.Property(e => e.PublishedTitle).HasColumnName("published_title").HasMaxLength(160);
             version.Property(e => e.EtlContentHash).HasColumnName("etl_content_hash").HasMaxLength(64);
+            version.Property(e => e.FullListeningClipId).HasColumnName("full_listening_clip_id");
             version.Property(e => e.VocabularyIndexedAt).HasColumnName("vocabulary_indexed_at");
             version.HasIndex(e => new { e.PracticeTestId, e.Number }).IsUnique();
             version.HasIndex(e => new { e.PracticeTestId, e.EtlContentHash }).IsUnique();
@@ -117,6 +118,7 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
             passage.Property(e => e.Id).HasColumnName("id");
             passage.Property(e => e.Title).HasColumnName("title").HasMaxLength(160);
             passage.Property(e => e.Documents).HasColumnName("documents");
+            passage.Property(e => e.TableLayout).HasColumnName("table_layout").HasColumnType("jsonb");
             passage.HasOne<PracticeTestVersion>().WithMany(e => e.Passages)
                 .HasForeignKey(e => e.PracticeTestVersionId);
         });
@@ -124,13 +126,18 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
         modelBuilder.Entity<PracticeListeningClip>(clip =>
         {
             clip.ToTable("practice_listening_clips", table =>
-                table.HasCheckConstraint("ck_listening_clips_transcript", "cardinality(transcript) > 0"));
+            {
+                table.HasCheckConstraint("ck_listening_clips_transcript", "cardinality(transcript) <= 100");
+                table.HasCheckConstraint("ck_listening_clips_automatic_transcript",
+                    "automatic_transcript IS NULL OR cardinality(automatic_transcript) BETWEEN 1 AND 100");
+            });
             clip.HasKey(e => new { e.PracticeTestVersionId, e.Id });
             clip.Property(e => e.PracticeTestVersionId).HasColumnName("practice_test_version_id");
             clip.Property(e => e.Id).HasColumnName("id");
             clip.Property(e => e.HasImage).HasColumnName("has_image");
             clip.Property(e => e.Title).HasColumnName("title").HasMaxLength(160);
             clip.Property(e => e.Transcript).HasColumnName("transcript");
+            clip.Property(e => e.AutomaticTranscript).HasColumnName("automatic_transcript");
             clip.HasOne<PracticeTestVersion>().WithMany(e => e.ListeningClips).HasForeignKey(e => e.PracticeTestVersionId);
         });
 
@@ -140,7 +147,7 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
             {
                 table.HasCheckConstraint("ck_practice_questions_position", "position > 0");
                 table.HasCheckConstraint("ck_practice_questions_part", "part BETWEEN 1 AND 7");
-                table.HasCheckConstraint("ck_practice_questions_correct_label", "correct_label ~ '^[A-H]$'");
+                table.HasCheckConstraint("ck_practice_questions_correct_label", "correct_label ~ '^[A-N]$'");
                 table.HasCheckConstraint("ck_practice_questions_answer_shape", """
                     (question_type IS NOT NULL AND question_type IN ('completion', 'form-completion', 'note-completion')
                         AND correct_label IS NULL AND max_words IS NOT NULL
@@ -159,6 +166,8 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
             question.Property(e => e.Prompt).HasColumnName("prompt");
             question.Property(e => e.CorrectLabel).HasColumnName("correct_label").HasMaxLength(1);
             question.Property(e => e.QuestionType).HasColumnName("question_type").HasMaxLength(24);
+            question.Property(e => e.SourceGroup).HasColumnName("source_group");
+            question.Property(e => e.SourceDirections).HasColumnName("source_directions").HasMaxLength(1200);
             question.Property(e => e.MaxWords).HasColumnName("max_words");
             question.Property(e => e.AcceptedAnswers).HasColumnName("accepted_answers");
             question.Property(e => e.Explanation).HasColumnName("explanation");
@@ -175,7 +184,7 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
         modelBuilder.Entity<PracticeOption>(option =>
         {
             option.ToTable("practice_options", table =>
-                table.HasCheckConstraint("ck_practice_options_label", "label ~ '^[A-H]$'"));
+                table.HasCheckConstraint("ck_practice_options_label", "label ~ '^[A-N]$'"));
             option.HasKey(e => new { e.PracticeQuestionId, e.Label });
             option.Property(e => e.PracticeQuestionId).HasColumnName("practice_question_id");
             option.Property(e => e.Label).HasColumnName("label").HasMaxLength(1);

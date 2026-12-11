@@ -4,8 +4,9 @@ using System.Text.Json.Serialization;
 
 namespace DailyEnglish.Api.Modules.Etl;
 
-internal sealed record EnqueueEtl(string? Fixture);
-internal sealed record CompleteEtl(Guid LeaseToken, JsonElement? Draft, string? Error, bool Retryable, EtlImportV2? Import);
+internal sealed record EnqueueEtl(string? Fixture, string? SourceUrl, string? Collection);
+internal sealed record CompleteEtl(Guid LeaseToken, JsonElement? Draft, string? Error, bool Retryable, EtlImportV2? Import,
+    string[]? DiscoveredUrls);
 internal sealed record EtlPayload(int SchemaVersion, string? SourceId, string? Title, string? Exam, int Part,
     EtlQuestion[]? Questions,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EtlSourceSnapshot? SourceSnapshot = null);

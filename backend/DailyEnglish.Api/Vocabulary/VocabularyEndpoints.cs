@@ -31,8 +31,10 @@ internal static class VocabularyEndpoints
         });
         changes.MapPost("/words", SaveWord).WithName("saveVocabularyWord").Produces<SavedWord>(201)
             .Produces(400).Produces(403).Produces(404).Produces(409);
+        changes.MapPost("/sets/{setId:guid}/words", SaveSetWord).WithName("savePublishedVocabularyWord")
+            .Produces<SavedWord>(201).Produces(403).Produces(404);
         changes.MapPost("/quiz", StartQuiz).WithName("startVocabularyQuiz").Produces<WordQuizView>(201)
-            .Produces(400).Produces(403).Produces(409);
+            .Produces(400).Produces(403).Produces(404).Produces(409);
         changes.MapPost("/quiz/answers", Answer).WithName("submitVocabularyAnswer").Produces<WordAnswerResult>()
             .Produces(400).Produces(403).Produces(404).Produces(409);
     }
@@ -123,7 +125,7 @@ internal static class VocabularyEndpoints
             {
                 Id = Guid.NewGuid(), UserId = viewer, Lemma = lemma, Exam = request.Exam,
                 SourceAttemptId = request.SourceAttemptId, SourceQuestionId = request.SourceQuestionId,
-                SourceTitle = scope.Title, Meaning = entry.Meaning, Phonetic = entry.Phonetic, Context = context,
+                SourceTitle = scope.Title, Meaning = occurrence?.ContextMeaning ?? entry.Meaning, Phonetic = entry.Phonetic, Context = context,
                 EntryLemma = entry.Lemma, SourceOccurrenceId = occurrence?.Id,
                 SavedAt = now, DueAt = now, FromMistake = fromMistake,
             };
@@ -148,39 +150,112 @@ internal static class VocabularyEndpoints
     {
         var mode = request.Mode ?? WordQuizRules.ChooseMeaning;
         if (request.SessionId == Guid.Empty || request.Exam is null ||
-            !ValidFilters(request.Exam, request.Source, request.MemoryStatus) || !WordQuizRules.IsMode(mode))
+            !ValidFilters(request.Exam, request.Source, request.MemoryStatus) || !WordQuizRules.IsMode(mode) ||
+            request.SetId is not null && (request.SetId == Guid.Empty ||
+                request.DueOnly || request.ReviewMistakes || request.Source is not null || request.MemoryStatus is not null))
             return Error(400, "invalid_quiz", "Kỳ thi, dạng câu hoặc bộ lọc kiểm tra không hợp lệ.");
         var viewer = AttemptEndpoints.Viewer(user);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await Lock(db, $"quiz:{request.SessionId}", ct);
         var quiz = await db.WordQuizzes.FindAsync([request.SessionId], ct);
         if (quiz is not null && (quiz.UserId != viewer || quiz.Exam != request.Exam || quiz.DueOnly != request.DueOnly ||
-            quiz.Mode != mode || quiz.Source != request.Source || quiz.MemoryStatus != request.MemoryStatus || quiz.ReviewMistakes != request.ReviewMistakes))
+            quiz.Mode != mode || quiz.Source != request.Source || quiz.MemoryStatus != request.MemoryStatus ||
+            quiz.ReviewMistakes != request.ReviewMistakes || quiz.SetId != request.SetId))
             return Error(409, "quiz_key_reused", "Mã phiên kiểm tra đã được dùng.");
         if (quiz is null)
         {
-            var words = FilterWords(db, viewer, request.Exam, request.Source, request.MemoryStatus, request.DueOnly,
-                request.ReviewMistakes, DateTimeOffset.UtcNow).Include(x => x.Entry).OrderBy(x => x.DueAt).ThenBy(x => x.Id);
             quiz = new(request.SessionId, viewer, request.Exam, request.DueOnly)
             {
                 Mode = mode, Source = request.Source, MemoryStatus = request.MemoryStatus, ReviewMistakes = request.ReviewMistakes,
-                StartedAt = DatabaseNow(),
+                StartedAt = DatabaseNow(), SetId = request.SetId,
             };
-            db.WordQuizzes.Add(quiz);
             var lexicon = VocabularyLexicon.Entries.ToArray();
-            var position = 0;
-            await foreach (var word in words.AsAsyncEnumerable().WithCancellation(ct))
+            if (request.SetId is { } setId)
             {
-                var exercise = WordQuizRules.Build(quiz, word, position, lexicon);
-                if (exercise is null) continue;
-                db.WordExercises.Add(exercise);
-                if (++position == 10) break;
+                var set = await PublishedSet(db, setId, ct);
+                if (set is null || set.Exam != request.Exam) return Error(404, "set_not_found", "Không tìm thấy bộ từ đã xuất bản cho kỳ thi này.");
+                await BuildSetQuiz(db, quiz, set, lexicon, ct);
             }
+            else
+            {
+                var words = FilterWords(db, viewer, request.Exam, request.Source, request.MemoryStatus, request.DueOnly,
+                    request.ReviewMistakes, DateTimeOffset.UtcNow).Include(x => x.Entry).Include(x => x.SourceOccurrence)
+                    .OrderBy(x => x.DueAt).ThenBy(x => x.Id);
+                var position = 0;
+                await foreach (var word in words.AsAsyncEnumerable().WithCancellation(ct))
+                {
+                    var exercise = WordQuizRules.Build(quiz, word, position, lexicon);
+                    if (exercise is null) continue;
+                    db.WordExercises.Add(exercise);
+                    if (++position == 10) break;
+                }
+            }
+            db.WordQuizzes.Add(quiz);
             await db.SaveChangesAsync(ct);
         }
         var view = await QuizView(db, quiz, ct);
         await transaction.CommitAsync(ct);
         return Results.Json(view, statusCode: 201);
+    }
+
+    private static Task<VocabularySet?> PublishedSet(CatalogDbContext db, Guid id, CancellationToken ct) =>
+        db.Set<VocabularySet>().AsNoTracking().SingleOrDefaultAsync(set =>
+            set.Id == id && set.PublishedAt != null, ct);
+
+    private static async Task<IResult> SaveSetWord(Guid setId, SavePublishedWordRequest request, ClaimsPrincipal user,
+        CatalogDbContext db, CancellationToken ct)
+    {
+        var set = await PublishedSet(db, setId, ct);
+        if (set is null) return Error(404, "set_not_found", "Không tìm thấy bộ từ đã xuất bản.");
+        var occurrence = await VocabularySetEndpoints.SetWords(db, setId).Include(word => word.Entry)
+            .SingleOrDefaultAsync(word => word.Id == request.OccurrenceId, ct);
+        if (occurrence is null) return Error(404, "source_not_found", "Từ này không có trong bộ từ.");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var now = DatabaseNow();
+        var word = await KeepSetWord(db, AttemptEndpoints.Viewer(user), set, occurrence, now, ct);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        var source = word.SourceOccurrenceId == occurrence.Id ? occurrence : word.SourceOccurrence;
+        return Results.Json(View(word, now, word.Entry ?? occurrence.Entry, source), statusCode: 201);
+    }
+
+    private static async Task<LearnerWord> KeepSetWord(CatalogDbContext db, Guid viewer, VocabularySet set,
+        VocabularyOccurrence occurrence, DateTimeOffset now, CancellationToken ct)
+    {
+        var lemma = occurrence.EntryLemma;
+        await Lock(db, $"word:{viewer}:{set.Exam}:{lemma}", ct);
+        var existing = await db.LearnerWords.Include(word => word.Entry).Include(word => word.SourceOccurrence)
+            .SingleOrDefaultAsync(word => word.UserId == viewer && word.Exam == set.Exam && word.Lemma == lemma, ct);
+        if (existing is not null) return existing;
+
+        var word = new LearnerWord
+        {
+            Id = Guid.NewGuid(), UserId = viewer, Exam = set.Exam, Lemma = lemma, EntryLemma = lemma,
+            SourceSetId = set.Id, SourceTitle = set.Title, SourceOccurrenceId = occurrence.Id,
+            Meaning = occurrence.ContextMeaning ?? occurrence.Entry.Meaning, Phonetic = occurrence.Entry.Phonetic, Context = occurrence.Context,
+            SavedAt = now, DueAt = now,
+        };
+        db.LearnerWords.Add(word);
+        return word;
+    }
+
+    private static async Task BuildSetQuiz(CatalogDbContext db, WordQuiz quiz, VocabularySet set,
+        VocabularyEntry[] lexicon, CancellationToken ct)
+    {
+        var occurrences = await VocabularySetEndpoints.SetWords(db, set.Id).Include(word => word.Entry).ToArrayAsync(ct);
+        var eligible = occurrences.Where(word => WordQuizRules.CanPractice(quiz.Mode, word))
+            .DistinctBy(word => word.EntryLemma).ToArray();
+        var words = new Dictionary<string, LearnerWord>(StringComparer.Ordinal);
+        var now = DatabaseNow();
+        // Acquire word locks in one order even when two sets overlap.
+        foreach (var occurrence in eligible.OrderBy(word => word.EntryLemma, StringComparer.Ordinal))
+            words.Add(occurrence.EntryLemma, await KeepSetWord(db, quiz.UserId, set, occurrence, now, ct));
+        foreach (var (occurrence, position) in eligible.Select((word, index) => (word, index)))
+        {
+            var word = words[occurrence.EntryLemma];
+            db.WordExercises.Add(WordQuizRules.Build(quiz, word, position, lexicon, occurrence)!);
+        }
     }
 
     private static async Task<IResult> ReadQuiz(Guid quizId, ClaimsPrincipal user, CatalogDbContext db, CancellationToken ct)
@@ -224,9 +299,9 @@ internal static class VocabularyEndpoints
         return Audio(lemma, http);
     }
 
-    private static IResult Audio(string? lemma, HttpContext http)
+    internal static IResult Audio(string? lemma, HttpContext http)
     {
-        if (lemma is null || !VocabularyLexicon.LemmasByForm.ContainsKey(lemma) || !File.Exists(WordQuizRules.AudioPath(lemma)))
+        if (lemma is null || !WordQuizRules.HasAudio(lemma))
             return Error(404, "vocabulary_audio_not_found", "Không tìm thấy audio phát âm.");
         http.Response.Headers[HeaderNames.CacheControl] = "private, no-store";
         return Results.File(WordQuizRules.AudioPath(lemma), "audio/mpeg", enableRangeProcessing: true);
@@ -252,7 +327,9 @@ internal static class VocabularyEndpoints
         {
             typed = WordQuizRules.Normalize(request.Answer);
             if (typed is null) return Error(400, "invalid_answer", "Hãy nhập từ cần kiểm tra.");
-            correct = typed == exercise.ExpectedText;
+            var isCloze = exercise.Prompt?.Contains("_____", StringComparison.Ordinal) == true;
+            correct = typed == exercise.ExpectedText || isCloze && (word.Exam == "toeic" || word.SourceOccurrenceId is not null) &&
+                WordQuizRules.NormalizeCloze(typed) == WordQuizRules.NormalizeCloze(exercise.ExpectedText);
         }
         else
         {
@@ -305,13 +382,13 @@ internal static class VocabularyEndpoints
     {
         entry ??= word.Entry;
         occurrence ??= word.SourceOccurrence;
-        var pronunciation = entry?.PronunciationUrl ?? (File.Exists(WordQuizRules.AudioPath(word.Lemma))
+        var pronunciation = entry?.PronunciationUrl ?? (WordQuizRules.HasAudio(word.Lemma)
             ? $"/api/vocabulary/words/media/{word.Id}/audio" : null);
-        return new(word.Id, word.Lemma, word.Exam, word.Meaning, word.Phonetic, word.Context, word.SourceAttemptId,
+        return new(word.Id, word.Lemma, word.Exam, occurrence?.ContextMeaning ?? word.Meaning, word.Phonetic, word.Context, word.SourceAttemptId,
             word.SourceQuestionId, word.SourceTitle, word.MemoryStatus, word.DueAt, word.DueAt <= now,
             word.FromMistake, word.CorrectCount, word.IncorrectCount,
             occurrence?.Kind ?? "mistakes", occurrence?.Id, occurrence?.TestVersionId, occurrence?.Frequency,
-            entry?.Definition, entry?.PartOfSpeech, entry?.Example, pronunciation);
+            entry?.Definition, entry?.PartOfSpeech, entry?.Example, pronunciation, word.SourceSetId);
     }
 
     private static async Task<WordAnswerResult> ReadResult(CatalogDbContext db, LearnerWord word, WordExercise exercise, CancellationToken ct)

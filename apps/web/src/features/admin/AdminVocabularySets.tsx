@@ -97,7 +97,7 @@ export function AdminVocabularySets() {
     } finally { setBusy(false); }
   }
 
-  return <main className="page"><div className={`page-inner ${styles.sections}`}>
+  return <div className={styles.sections}>
     <header className="page-head">
       <div><p className="eyebrow">Quản trị ETL</p><h1>Bộ từ TOEIC và IELTS</h1></div>
       <Link className="btn" href="/admin/etl">Về quản trị ETL</Link>
@@ -175,5 +175,5 @@ export function AdminVocabularySets() {
         <SetPagination page={sourcePage} hasMore={sources.data?.hasMore} onPage={setSourcePage} />
       </section>}
     </div>
-  </div></main>;
+  </div>;
 }

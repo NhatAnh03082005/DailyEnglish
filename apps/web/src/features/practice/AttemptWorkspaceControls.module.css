@@ -1,0 +1,91 @@
+.navigationCard {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.navigationCard h2 { margin: 0; font-size: 16px; }
+.progress { margin: 4px 0 8px; color: var(--muted); font-size: 13px; }
+.part + .part { margin-top: 4px; }
+
+.partButton {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: #f5f7fa;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.partButton[aria-current] {
+  color: var(--attempt-accent-dark, var(--toeic-dark));
+  background: var(--attempt-accent-soft, var(--toeic-soft));
+}
+.partButton small { color: inherit; font-size: 12px; }
+
+.questionGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding-block: 6px;
+}
+.questionGrid :global(.qnum) { aspect-ratio: auto; min-width: 0; min-height: 32px; padding: 0; border-radius: 6px; }
+.questionGrid button[aria-current] { outline: 2px solid var(--attempt-accent, var(--toeic)); outline-offset: -2px; }
+.mobileControls { display: none; }
+
+.flagButton {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  color: var(--muted);
+  background: #fff;
+  cursor: pointer;
+}
+.flagButton:hover,
+.flagButton[aria-pressed="true"] {
+  color: var(--attempt-accent-dark, var(--toeic-dark));
+  background: var(--attempt-accent-soft, var(--toeic-soft));
+}
+.flagButton[aria-pressed="true"] svg { fill: currentColor; }
+
+.questionNumber {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding-inline: 6px;
+  border-radius: 10px;
+  color: var(--attempt-accent-dark, var(--toeic-dark));
+  background: var(--attempt-accent-soft, var(--toeic-soft));
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 901px) and (max-height: 560px) {
+  .navigationCard { padding: 8px 12px; }
+  .progress { margin: 2px 0 4px; }
+  .part + .part { margin-top: 2px; }
+  .partButton { min-height: 25px; padding-block: 1px; }
+  .questionGrid { row-gap: 2px; padding-block: 4px; }
+  .questionGrid :global(.qnum) { min-height: 26px; }
+}
+
+@media (max-width: 900px) {
+  .navigationCard h2 { display: none; }
+  .mobileControls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mobileControls select { min-width: 0; padding-inline: 6px; }
+  .flagButton { width: 44px; height: 44px; }
+}
