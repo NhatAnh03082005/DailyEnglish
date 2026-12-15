@@ -13,11 +13,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DailyEnglish.Api.Data;
 
-public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
+public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options, IConfiguration? configuration = null)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<PracticeTest> PracticeTests => Set<PracticeTest>();
     public DbSet<PracticeTestVersion> PracticeTestVersions => Set<PracticeTestVersion>();
+    internal IQueryable<PracticeTestVersion> AvailablePracticeVersions => PracticeTestVersions.Where(version =>
+        version.PublishedAt != null && version.PracticeTest.Slug != EtlSources.WikibooksSlug &&
+        (AllowFullToeicFixture || version.PracticeTest.Slug != ToeicFullSeed.Slug));
+    internal bool AllowFullToeicFixture => configuration?.GetValue<bool>("DailyEnglishSeed:EnableFullToeicFixture") == true;
     internal DbSet<UserSession> UserSessions => Set<UserSession>();
     internal DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
     internal DbSet<LearningGoal> LearningGoals => Set<LearningGoal>();

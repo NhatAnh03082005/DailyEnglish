@@ -1,17 +1,20 @@
 import json
 import re
+import subprocess
+from unicodedata import normalize as unicode_normalize
 from urllib.error import HTTPError
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import HTTPRedirectHandler, build_opener
 
 from .. import practice_snapshot
+from .dol_audio import remove_intro
 
 JOB = "dol-url-reading"
 LISTENING_JOB = "dol-url-listening"
 COLLECTION_JOB = "dol-url-collection"
 VERSION = "dol-public-reading-v1"
 FULL_VERSION = "dol-public-reading-full-v1"
-LISTENING_VERSION = "dol-public-listening-full-v1"
+LISTENING_VERSION = "dol-public-listening-full-v2"
 HOST = "tuhoc.dolenglish.vn"
 MEDIA_ORIGIN = "https://uonaacwmwvobj.vcdn.cloud"
 IMAGE_ORIGIN = "https://suijm9clouobj.vcdn.cloud"
@@ -117,7 +120,7 @@ def choice(prompt, options, answer, kind):
 def word_limit(instruction):
     guide = instruction.upper()
     limit = re.search(r"\b(ONE|TWO|THREE|FOUR|FIVE)\s+WORDS?\b", guide)
-    number_allowed = "AND/OR A NUMBER" in guide
+    number_allowed = re.search(r"\bAND/OR (?:A NUMBER|NUMBERS?)\b", guide) is not None
     if not limit or ("AND/OR" in guide and not number_allowed):
         raise ValueError("Chưa xác định được giới hạn từ cho câu điền của DOL.")
     return WORD_LIMITS[limit[1]] + int(number_allowed), number_allowed
@@ -125,10 +128,14 @@ def word_limit(instruction):
 
 def completion_question(prompt, answer, max_words, kind):
     values = {}
-    for variant in answer["value"].split("/"):
-        value = " ".join(variant.split())
-        if value:
+    # DOL separates alternatives with slashes but also uses them inside dates.
+    for variant in re.findall(r"\s*\b\d{1,2}/\d{1,2}/\d{4}\b|[^/]+", answer["value"]):
+        words = variant.split()
+        value = unicode_normalize("NFC", " ".join(words))
+        if 0 < len(words) <= max_words:
             values.setdefault(value.casefold(), value)
+    if not values:
+        raise ValueError("Không có đáp án điền từ nào tuân theo giới hạn từ của DOL.")
     accepted = list(values.values())
     return {"type": kind, "prompt": prompt, "acceptedAnswers": accepted, "maxWords": max_words,
             "explanation": explanation_for(answer, " / ".join(accepted))}
@@ -182,7 +189,20 @@ def questions_from(group, listening=False, group_number=None):
             for prompt, answer in zip(raw["endingOptions"], raw["correctOptions"], strict=True):
                 questions.append(choice(prompt["value"], raw["options"], answer, "matching"))
         elif kind == "MATCHING_HEADING_V2":
-            for key, answer in zip(raw["paragraphKeys"], raw["correctOptions"], strict=True):
+            keys = raw["paragraphKeys"]
+            answers = raw["correctOptions"]
+            labels = keys
+            if len(answers) > len(keys) and all(type(key) is int and 0 <= key < len(answers) for key in keys):
+                # Older books include the worked examples in the positional answer list.
+                answers = [answers[key] for key in keys]
+                guide = editor_text(group["guideline"]["content"])
+                span = re.search(r"\bfor paragraphs\s+([A-Z])\s*[–-]\s*([A-Z])\b", guide)
+                if span:
+                    start, end = map(ord, span.groups())
+                    if end - start + 1 != len(keys):
+                        raise ValueError("Phạm vi đoạn văn trong hướng dẫn DOL không khớp số câu.")
+                    labels = range(start - 65, end - 64)
+            for key, answer in zip(labels, answers, strict=True):
                 if type(key) is not int or not 0 <= key < 26:
                     raise ValueError("Mã đoạn văn DOL không hợp lệ.")
                 questions.append(choice(f"Chọn tiêu đề cho đoạn {chr(65 + key)}.", raw["options"], answer, "matching-headings"))
@@ -212,6 +232,10 @@ def questions_from(group, listening=False, group_number=None):
                 questions.append({"type": "completion", "prompt": f"{label}\nNhập chữ cái tương ứng trên bản đồ.",
                                   "acceptedAnswers": [letter], "maxWords": 1,
                                   "explanation": explanation_for(answer, letter)})
+        elif kind == "DRAG_IN_V2" and listening:
+            options = [{"key": index, "value": value.strip()} for index, value in enumerate(raw["options"])]
+            for point, answer in zip(raw["questions"], raw["correctOptions"], strict=True):
+                questions.append(choice(f"Position {point['text']}", options, answer, "matching"))
         elif kind in ("MULTIPLE_ANSWER_V2", "MULTIPLE_ANSWER"):
             options = raw["options"]
             positions = {option["key"]: index for index, option in enumerate(options)}
@@ -287,6 +311,11 @@ def listening_section(data, number):
         if text:
             speaker = speakers.get(cue.get("character"))
             transcript.append(f"{speaker}: {text}" if speaker else text)
+    if len(transcript) > 100:
+        # The published schema caps transcript entries, not the number of subtitle cues.
+        group_size = (len(transcript) + 99) // 100
+        transcript = ["\n".join(transcript[start:start + group_size])
+                      for start in range(0, len(transcript), group_size)]
     questions = [question for index, group in enumerate(data["questionGroups"], 1)
                  for question in questions_from(group, listening=True, group_number=index)]
     if len(questions) != 10 or data["totalQuestion"] != 10 or not transcript:
@@ -297,13 +326,49 @@ def listening_section(data, number):
     }]}
     asset = {"id": audio_id, "fileName": f"{audio_id}.mp3", "contentType": "audio/mpeg", "sourcePath": source_path}
     assets = [asset]
-    maps = {question["image"]["path"] for group in data["questionGroups"] for question in group["questions"]
-            if question["type"] in MAP_QUESTIONS}
+    diagram_questions = [question for group in data["questionGroups"] for question in group["questions"]
+                         if question["type"] in MAP_QUESTIONS or question["type"] == "DRAG_IN_V2"]
+    maps = {question["image"]["path"] for question in diagram_questions}
     if maps:
         image = image_asset(maps, f"section-{number}-image")
+        labels = [{**point, **{axis: question["image"].get(axis) for axis in ("width", "height")}}
+                  for question in diagram_questions if question["type"] == "DRAG_IN_V2"
+                  for point in question["questions"]]
+        if labels:
+            if image["contentType"] != "image/png" or any(
+                not re.fullmatch(r"[0-9]{1,2}", point["text"]) or
+                any(type(point[size]) is not int or not 0 < point[size] <= 4000 or
+                    type(point[axis]) is not int or not 0 <= point[axis] < point[size]
+                    for axis, size in (("x", "width"), ("y", "height")))
+                for point in labels
+            ):
+                raise ValueError("Nhãn vị trí trên sơ đồ DOL không hợp lệ.")
+            image["labels"] = labels
         section["groups"][0]["listening"]["imageId"] = image["id"]
         assets.append(image)
     return section, assets
+
+
+def listening_asset(asset, data):
+    if not asset.get("labels"):
+        return remove_intro(asset["contentType"], data)
+    filters = ",".join(
+        f"drawtext=text={point['text']}:x=w*{point['x']}/{point['width']}:"
+        f"y=h*{point['y']}/{point['height']}:fontsize=24*w/{point['width']}:"
+        "fontcolor=black:box=1:boxcolor=white:boxborderw=5"
+        for point in asset["labels"]
+    )
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-nostdin", "-v", "error", "-i", "pipe:0", "-vf", filters, "-frames:v", "1",
+             "-c:v", "png", "-f", "image2pipe", "pipe:1"],
+            input=data, capture_output=True, check=True, timeout=20,
+        ).stdout
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ValueError("Không thể hiển thị nhãn vị trí trên sơ đồ DOL.") from error
+    if not result.startswith(b"\x89PNG\r\n\x1a\n") or len(result) > practice_snapshot.MEDIA["image/png"][1]:
+        raise ValueError("Sơ đồ DOL sau khi thêm nhãn không hợp lệ.")
+    return result
 
 
 def fetch_media(asset, limit):
@@ -375,4 +440,5 @@ def normalize(url, snapshot, *, listening=False):
     version = LISTENING_VERSION if listening else FULL_VERSION if full else VERSION
     manifest = None if snapshot is not None else fetch_manifest(url)
     return practice_snapshot.normalize(manifest, None, lambda data: decode(data, url, path, full, skill),
-                                       version, snapshot, read_asset=fetch_media)
+                                       version, snapshot, read_asset=fetch_media,
+                                       transform_asset=listening_asset if listening else None)

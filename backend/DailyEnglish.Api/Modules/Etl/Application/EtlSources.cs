@@ -38,7 +38,7 @@ internal static class EtlSources
     public const string DolListeningUrlJob = "dol-url-listening";
     public const string DolCollectionUrlJob = "dol-url-collection";
     public const string DolHost = "tuhoc.dolenglish.vn";
-    private const string WikibooksSlug = "etl-wikibooks-b2-prepositions";
+    internal const string WikibooksSlug = "etl-wikibooks-b2-prepositions";
 
     public static bool IsDolReadingPath(string path)
     {

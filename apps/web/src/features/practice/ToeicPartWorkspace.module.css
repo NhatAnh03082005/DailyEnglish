@@ -70,6 +70,9 @@
 @media (min-width: 901px) {
   .partTwoGroups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (min-width: 1200px) {
+  .partTwoGroups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .material h3 { margin: 0; font-size: 17px; }
 .material :global(.listening-media) img { max-width: 100%; }
 .question { min-width: 0; }

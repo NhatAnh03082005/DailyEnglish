@@ -16,7 +16,7 @@ export function examView(attempt: Attempt, tools: ViewTools) {
   const nav = list.map((_, index) => button(String(index + 1), "question", String(index),
     `qnum ${attempt.answers[index] !== undefined ? "done" : ""} ${index === attempt.index ? "active" : ""} ${attempt.flags.includes(index) ? "flagged" : ""}`)).join("");
   const answerOptions = question.choices.map((label, index) => button(
-    `<span class="answer-key">${attempt.exam === "toeic" ? toeicAnswerLabel(letters[index]) : letters[index]}</span><span>${escape(label)}</span>`, "answer", String(index),
+    `<span class="answer-key">${attempt.exam === "toeic" ? toeicAnswerLabel(letters[index], label) : letters[index]}</span><span>${escape(label)}</span>`, "answer", String(index),
     `answer ${selected === index ? "selected" : ""}`,
   )).join("");
   const context = !question.context ? "" : attempt.skill === "listening"

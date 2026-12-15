@@ -189,7 +189,7 @@ export function ToeicPartWorkspace({ snapshot, displayed, pending, disabled, lis
               return <article className={styles.question} key={question.id} id={questionAnchor(question.id)} tabIndex={-1}
                 aria-labelledby={titleId}>
                 <div className={styles.questionHeader}>
-                  <h3 id={titleId}><span>{question.order}.</span>{prompt && <span>{prompt}</span>}</h3>
+                  <h3 id={titleId}><span>{question.order}{prompt ? "." : ""}</span>{prompt && <span>{prompt}</span>}</h3>
                   <button type="button" className={controls.flagButton} aria-pressed={flagged}
                     aria-label={`${flagged ? "Remove bookmark for" : "Bookmark"} question ${question.order}`}
                     onClick={() => setFlags(previous => flagged ? previous.filter(id => id !== question.id) : [...previous, question.id])}>

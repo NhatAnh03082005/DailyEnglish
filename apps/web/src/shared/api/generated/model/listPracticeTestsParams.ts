@@ -33,5 +33,9 @@ export type ListPracticeTestsParams = {
   collection?: ListPracticeTestsCollection;
   status?: ListPracticeTestsStatus;
   sort?: ListPracticeTestsSort;
-  savedOnly?: boolean;
+  /**
+   * Trang bắt đầu từ 1, tối đa 16 đề mỗi trang. Bỏ qua tham số để lấy toàn bộ kết quả.
+   * @minimum 1
+   */
+  page?: number;
 };

@@ -62,8 +62,8 @@ internal static partial class VocabularyIndex
         {
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
             await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(8050101)", ct);
-            var batch = await db.PracticeTestVersions
-                .Where(version => version.PublishedAt != null && version.VocabularyIndexedAt == null)
+            var batch = await db.AvailablePracticeVersions
+                .Where(version => version.VocabularyIndexedAt == null)
                 .OrderBy(version => version.Id).Take(12)
                 .Include(version => version.Questions).Include(version => version.Passages)
                 .Include(version => version.ListeningClips).AsSplitQuery().ToArrayAsync(ct);

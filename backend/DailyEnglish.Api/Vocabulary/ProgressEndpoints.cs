@@ -48,6 +48,7 @@ internal static class ProgressEndpoints
         }
         var attempts = await db.Attempts.AsNoTracking()
             .Where(a => a.UserId == viewer && a.SubmittedAt == null && (a.ExpiresAt == null || a.ExpiresAt > now))
+            .Where(a => db.AvailablePracticeVersions.Any(version => version.Id == a.TestVersionId))
             .OrderByDescending(a => a.StartedAt).ThenByDescending(a => a.Id).Take(5)
             .Select(a => new
             {

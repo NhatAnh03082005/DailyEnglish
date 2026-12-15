@@ -38,6 +38,7 @@ services:
       Etl__S3AccessKey: ${DAILYENGLISH_S3_ACCESS_KEY:-dailyenglish-local}
       Etl__S3SecretKey: ${DAILYENGLISH_S3_SECRET_KEY:-dailyenglish-local-object-storage}
       DailyEnglishSeed__Password: ${DAILYENGLISH_DOCKER_SEED_PASSWORD:-B1-local-demo-A7-only}
+      DailyEnglishSeed__EnableFullToeicFixture: "${DAILYENGLISH_TEST_FULL_TOEIC_FIXTURE:-false}"
     ports:
       - "127.0.0.1:${DAILYENGLISH_API_PORT:-5000}:8080"
     healthcheck:

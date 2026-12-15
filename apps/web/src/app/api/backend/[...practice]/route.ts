@@ -138,6 +138,8 @@ async function handle(request: NextRequest, context: { params: Promise<{ practic
     const outgoing = new Headers({ "Cache-Control": "no-store" });
     const contentType = response.headers.get("Content-Type");
     if (contentType) outgoing.set("Content-Type", contentType);
+    const totalCount = response.headers.get("X-Total-Count");
+    if (path === "/api/practice-tests" && totalCount !== null) outgoing.set("X-Total-Count", totalCount);
     if (media) {
       for (const name of ["Accept-Ranges", "Content-Range", "Content-Length", "ETag"]) {
         const value = response.headers.get(name);

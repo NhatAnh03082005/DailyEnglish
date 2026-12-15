@@ -93,11 +93,11 @@ def _unpack_snapshot(raw, decode):
                 valid_header = data.startswith(b"ID3") or len(data) >= 2 and data[0] == 255 and data[1] & 224 == 224
             if not valid_header:
                 raise ValueError("Snapshot media does not match its declared type.")
-            media.append((asset["id"], content_type, suffix, data))
+            media.append((asset, content_type, suffix, data))
         return draft, media, source_url
 
 
-def normalize(manifest, media_root, decode, version, replay_snapshot=None, *, read_asset=None):
+def normalize(manifest, media_root, decode, version, replay_snapshot=None, *, read_asset=None, transform_asset=None):
     try:
         if replay_snapshot is not None:
             raw = load_v2_snapshot(replay_snapshot)
@@ -111,7 +111,8 @@ def normalize(manifest, media_root, decode, version, replay_snapshot=None, *, re
     except (BadZipFile, KeyError, TypeError, ValueError, RuntimeError, NotImplementedError) as exc:
         raise ValueError(f"Gói đề không hợp lệ: {exc}") from exc
     snapshot = replay_snapshot if replay_snapshot is not None else store_v2_object(raw, "snapshots", "zip", "application/zip")
-    draft["assets"] = [dict(id=asset_id, contentType=content_type,
-                            **store_v2_object(data, "assets", suffix, content_type))
-                       for asset_id, content_type, suffix, data in media]
+    draft["assets"] = [dict(id=asset["id"], contentType=content_type,
+                            **store_v2_object(transform_asset(asset, data) if transform_asset else data,
+                                              "assets", suffix, content_type))
+                       for asset, content_type, suffix, data in media]
     return draft, {"sourceUrl": source_url, "parserVersion": version, "snapshot": snapshot}

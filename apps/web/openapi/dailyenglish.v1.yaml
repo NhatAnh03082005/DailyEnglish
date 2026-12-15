@@ -186,12 +186,17 @@ paths:
         - name: sort
           in: query
           schema: { type: string, enum: [title, newest, saved] }
-        - name: savedOnly
+        - name: page
           in: query
-          schema: { type: boolean }
+          description: Trang bắt đầu từ 1, tối đa 16 đề mỗi trang. Bỏ qua tham số để lấy toàn bộ kết quả.
+          schema: { type: integer, minimum: 1 }
       responses:
         '200':
           description: Danh sách đề phù hợp.
+          headers:
+            X-Total-Count:
+              description: Tổng số đề phù hợp trước khi phân trang.
+              schema: { type: integer, minimum: 0 }
           content:
             application/json:
               schema:

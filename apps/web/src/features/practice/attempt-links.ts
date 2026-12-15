@@ -1,5 +1,11 @@
 export type AttemptScreen = "listening" | "reading";
 
+export function practiceTestTitle(title: string, exam: string) {
+  const prefix = /^\(Old format\)\s+/i;
+  const oldFormat = exam === "toeic" && prefix.test(title);
+  return { title: oldFormat ? title.replace(prefix, "") : title, oldFormat };
+}
+
 export function practiceScreen(test: {
   exam: string;
   part: number;

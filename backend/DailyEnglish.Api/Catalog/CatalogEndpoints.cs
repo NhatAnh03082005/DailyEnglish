@@ -10,6 +10,10 @@ namespace DailyEnglish.Api.Catalog;
 
 internal static class CatalogEndpoints
 {
+    private const int PageSize = 16;
+    private static readonly StringComparer CatalogTitleComparer = StringComparer.Create(CultureInfo.GetCultureInfo("vi-VN"),
+        CompareOptions.IgnoreCase | CompareOptions.NumericOrdering);
+
     public static void MapPracticeCatalog(this WebApplication app)
     {
         app.MapGet("/api/practice-tests", ListPracticeTests)
@@ -29,7 +33,7 @@ internal static class CatalogEndpoints
         if (origin is null || context.Request.Headers.Origin != origin)
             return Results.Json(new CatalogError("invalid_origin", "Nguồn yêu cầu không hợp lệ."), statusCode: 403);
         if (request.Saved is null) return Results.BadRequest(new CatalogError("invalid_bookmark", "Chọn lưu hoặc bỏ lưu đề."));
-        if (!await database.PracticeTestVersions.AnyAsync(x => x.PracticeTestId == testId && x.PublishedAt != null, ct))
+        if (!await database.AvailablePracticeVersions.AnyAsync(x => x.PracticeTestId == testId, ct))
             return Results.NotFound(new CatalogError("test_not_found", "Đề luyện này không khả dụng."));
         var viewer = AttemptEndpoints.Viewer(context.User);
         if (request.Saved.Value)
@@ -45,16 +49,21 @@ internal static class CatalogEndpoints
 
     private static async Task<Results<Ok<PracticeTestSummary[]>, BadRequest<CatalogError>>> ListPracticeTests(
         string? exam, int? part, string? track, string? skill, string? scope, int? questionCount, string? questionType,
-        string? q, string? collection, string? status, string? sort, bool? savedOnly,
-        ClaimsPrincipal user, CatalogDbContext database, CancellationToken cancellationToken)
+        string? q, string? collection, string? status, string? sort, int? page,
+        ClaimsPrincipal user, HttpContext context, CatalogDbContext database, CancellationToken cancellationToken)
     {
         q = q?.Trim();
         if (q?.Length > 120 || collection is not (null or "dailyenglish" or "wikibooks" or "etl-fixture" or "study4" or "dol") ||
             status is not (null or "new" or "in_progress" or "completed") || sort is not (null or "title" or "newest" or "saved"))
             return TypedResults.BadRequest(new CatalogError("invalid_catalog_filter", "Kiểm tra tên đề, bộ đề, trạng thái và cách sắp xếp."));
+        if (page is < 1)
+            return TypedResults.BadRequest(new CatalogError("invalid_catalog_page", "Số trang phải lớn hơn hoặc bằng 1."));
         var viewer = AttemptEndpoints.Viewer(user);
         var bookmarks = await database.Set<PracticeBookmark>().Where(x => x.UserId == viewer)
             .ToDictionaryAsync(x => x.TestId, x => x.SavedAt, cancellationToken);
+        Ok<PracticeTestSummary[]> CatalogResult(IEnumerable<CatalogEntry> entries) =>
+            TypedResults.Ok(Result(entries, bookmarks, q, collection, status, sort, page, context.Response));
+
         var examCode = exam?.Trim().ToLowerInvariant();
         if (scope is not null)
         {
@@ -66,7 +75,7 @@ internal static class CatalogEndpoints
             var entries = await ListSelections(database, user, examCode,
                 examCode == "ielts" && skill == "reading" ? track ?? "academic" : null,
                 examCode == "ielts" && skill == "listening" ? "listening" : null, selection, cancellationToken);
-            return TypedResults.Ok(Result(entries, bookmarks, q, collection, status, sort, savedOnly == true));
+            return CatalogResult(entries);
         }
         if (questionCount is not null || questionType is not null)
             return TypedResults.BadRequest(new CatalogError("invalid_catalog_filter", "Chọn kiểu luyện trước khi lọc câu hỏi."));
@@ -83,8 +92,8 @@ internal static class CatalogEndpoints
         var storedSkill = listening ? "listening" : null;
         await AttemptEndpoints.ExpireCatalogAttempts(database, user, examCode!, section!.Value, trackCode, storedSkill, cancellationToken);
         var now = DateTimeOffset.UtcNow;
-        var tests = await database.PracticeTestVersions.AsNoTracking()
-            .Where(version => version.PublishedAt != null && version.PracticeTest.Exam == examCode &&
+        var tests = await database.AvailablePracticeVersions.AsNoTracking()
+            .Where(version => version.PracticeTest.Exam == examCode &&
                 version.PracticeTest.Part == section && version.PracticeTest.Track == trackCode && version.PracticeTest.Skill == storedSkill)
             .Where(version => !version.PracticeTest.Versions.Any(next => next.PublishedAt != null && next.Number > version.Number))
             .OrderBy(version => version.PublishedTitle ?? version.PracticeTest.Title)
@@ -116,7 +125,7 @@ internal static class CatalogEndpoints
         var projected = section > 0
             ? await ListSelections(database, user, examCode!, trackCode, storedSkill,
                 new PracticeSelection("part", Part: section), cancellationToken) : [];
-        return TypedResults.Ok(Result(catalog.Concat(projected), bookmarks, q, collection, status, sort, savedOnly == true));
+        return CatalogResult(catalog.Concat(projected));
     }
 
     private static async Task<CatalogEntry[]> ListSelections(CatalogDbContext db, ClaimsPrincipal user, string exam,
@@ -124,9 +133,9 @@ internal static class CatalogEndpoints
     {
         var key = selection.Key();
         await AttemptEndpoints.ExpireCatalogAttempts(db, user, exam, 0, track, skill, ct, key);
-        var versions = await db.PracticeTestVersions.AsNoTracking().Include(x => x.PracticeTest)
+        var versions = await db.AvailablePracticeVersions.AsNoTracking().Include(x => x.PracticeTest)
             .Include(x => x.Questions).AsSplitQuery()
-            .Where(x => x.PublishedAt != null && x.PracticeTest.Exam == exam && x.PracticeTest.Part == 0 &&
+            .Where(x => x.PracticeTest.Exam == exam && x.PracticeTest.Part == 0 &&
                 x.PracticeTest.Track == track && x.PracticeTest.Skill == skill &&
                 (selection.Scope != "part" || x.EtlContentHash != null && x.Questions.Any(question => question.Part == selection.Part)))
             .Where(x => !x.PracticeTest.Versions.Any(next => next.PublishedAt != null && next.Number > x.Number))
@@ -162,12 +171,12 @@ internal static class CatalogEndpoints
     }
 
     private static PracticeTestSummary[] Result(IEnumerable<CatalogEntry> entries, Dictionary<Guid, DateTimeOffset> bookmarks,
-        string? q, string? collection, string? status, string? sort, bool savedOnly)
+        string? q, string? collection, string? status, string? sort, int? page, HttpResponse response)
     {
         var culture = CultureInfo.GetCultureInfo("vi-VN");
         var term = q?.Replace('đ', 'd').Replace('Đ', 'D');
         var matching = entries.Where(x => (status == null || x.Test.Status == status) &&
-            (collection == null || x.Test.Collection == collection) && (!savedOnly || bookmarks.ContainsKey(x.Test.Id)) &&
+            (collection == null || x.Test.Collection == collection) &&
             (string.IsNullOrEmpty(term) || CultureInfo.InvariantCulture.CompareInfo.IndexOf(x.Test.Title.Replace('đ', 'd').Replace('Đ', 'D'), term,
                 CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0));
         var ordered = sort switch
@@ -175,9 +184,37 @@ internal static class CatalogEndpoints
             "saved" => matching.OrderByDescending(x => bookmarks.GetValueOrDefault(x.Test.Id))
                 .ThenByDescending(x => x.PublishedAt),
             "newest" => matching.OrderByDescending(x => x.PublishedAt),
-            _ => matching.OrderBy(x => x.Test.Title, StringComparer.Create(culture, true)),
+            "title" => matching.OrderBy(x => x.Test.Title, StringComparer.Create(culture, true)),
+            _ => matching.OrderBy(x => CatalogGroup(x.Test)).ThenByDescending(x => InspiredBook(x.Test))
+                .ThenBy(x => x.Test.Title, CatalogTitleComparer),
         };
-        return ordered.ThenBy(x => x.Test.Id).Select(x => x.Test with { Bookmarked = bookmarks.ContainsKey(x.Test.Id) }).ToArray();
+        var tests = ordered.ThenBy(x => x.Test.Id).Select(x => x.Test).ToArray();
+        response.Headers["X-Total-Count"] = tests.Length.ToString(CultureInfo.InvariantCulture);
+        if (page is int requestedPage)
+        {
+            var lastPage = Math.Max(1, (int)Math.Ceiling((double)tests.Length / PageSize));
+            tests = tests.Skip((Math.Min(requestedPage, lastPage) - 1) * PageSize).Take(PageSize).ToArray();
+        }
+        return tests.Select(test => test with { Bookmarked = bookmarks.ContainsKey(test.Id) }).ToArray();
+    }
+
+    private static int CatalogGroup(PracticeTestSummary test)
+    {
+        if (test.Exam == "ielts")
+            return test.Title.Contains("Inspired ", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+        if (test.Title.StartsWith("(Old format)", StringComparison.OrdinalIgnoreCase)) return 2;
+        return test.Title.StartsWith("TOEIC LR Collection ", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+    }
+
+    private static int InspiredBook(PracticeTestSummary test)
+    {
+        const string prefix = "Inspired ";
+        var position = test.Title.IndexOf(prefix, StringComparison.OrdinalIgnoreCase);
+        if (test.Exam != "ielts" || position < 0) return 0;
+        var number = test.Title.AsSpan(position + prefix.Length).TrimStart();
+        var separator = number.IndexOfAny(' ', '-', '–');
+        return int.TryParse(separator < 0 ? number : number[..separator], NumberStyles.None,
+            CultureInfo.InvariantCulture, out var book) ? book : 0;
     }
 
     private sealed record CatalogEntry(PracticeTestSummary Test, DateTimeOffset PublishedAt);

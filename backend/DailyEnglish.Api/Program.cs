@@ -76,8 +76,8 @@ if (seedCatalog || seedAccounts || initializeLocal || migrate)
             app.Logger.LogInformation("Added {ReadingSamples} TOEIC Part 6–7 samples.", readingSamples);
             var listeningSamples = await ListeningSeed.ApplyAsync(database, app.Lifetime.ApplicationStopping);
             app.Logger.LogInformation("Added {ListeningSamples} TOEIC Part 1–4 samples.", listeningSamples);
-            var fullToeic = await ToeicFullSeed.ApplyAsync(database, app.Lifetime.ApplicationStopping);
-            app.Logger.LogInformation("Added {FullToeic} TOEIC 200-question sample.", fullToeic);
+            if (database.AllowFullToeicFixture)
+                await ToeicFullSeed.ApplyAsync(database, app.Lifetime.ApplicationStopping);
             var ieltsSamples = await IeltsReadingSeed.ApplyAsync(database, app.Lifetime.ApplicationStopping);
             app.Logger.LogInformation("Added {IeltsSamples} IELTS Reading samples.", ieltsSamples);
             var ieltsListening = await IeltsListeningSeed.ApplyAsync(database, app.Lifetime.ApplicationStopping);

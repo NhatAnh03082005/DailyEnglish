@@ -6,6 +6,8 @@ namespace DailyEnglish.Api.Catalog;
 
 internal static class ToeicFullSeed
 {
+    public const string Slug = "toeic-listening-reading-local-sample";
+
     public static async Task<int> ApplyAsync(CatalogDbContext db, CancellationToken ct)
     {
         var versionId = Id(2);
@@ -65,7 +67,7 @@ internal static class ToeicFullSeed
             throw new InvalidOperationException("Invalid TOEIC sample distribution.");
         db.PracticeTests.Add(new PracticeTest
         {
-            Id = Id(1), Exam = "toeic", Part = 0, Slug = "toeic-listening-reading-local-sample",
+            Id = Id(1), Exam = "toeic", Part = 0, Slug = Slug,
             Title = "TOEIC Listening & Reading · Đề mẫu DailyEnglish", Versions = [version],
         });
         await db.SaveChangesAsync(ct);

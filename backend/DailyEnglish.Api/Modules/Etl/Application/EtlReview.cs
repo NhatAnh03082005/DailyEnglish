@@ -78,7 +78,7 @@ internal static class EtlReview
         var rows = await db.Set<EtlJob>().FromSqlInterpolated(
             $"""SELECT * FROM etl_jobs WHERE "Id" = {id} FOR UPDATE""").ToListAsync(ct);
         var job = rows.SingleOrDefault();
-        if (job is null) return Results.NotFound();
+        if (job is null || job.Fixture == EtlSources.WikibooksJob) return Results.NotFound();
         var now = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         if (action == "publish")
         {

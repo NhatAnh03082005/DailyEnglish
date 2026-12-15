@@ -1,5 +1,6 @@
 /* Unified practice library: choose progressively, then configure only the chosen test. */
 .page.combined-practice {
+  --practice-choice-height: 30px;
   padding-top: calc(var(--header-h) + 24px);
 }
 .combined-practice-head {
@@ -9,9 +10,16 @@
 .combined-practice-head h1 {
   font-size: clamp(31px, 3.5vw, 44px);
 }
-.combined-practice-head p {
+.combined-practice-head .eyebrow {
   margin-top: 6px;
   line-height: 1.55;
+  color: var(--toeic);
+}
+.practice-ielts .combined-practice-head .eyebrow {
+  color: var(--ielts);
+}
+.app-shell:has(> .practice-ielts) .primary-link.active[data-route="practice"] {
+  color: var(--ielts) !important;
 }
 .combined-mode-switch {
   width: min(380px, 100%);
@@ -24,13 +32,6 @@
 .combined-practice-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-}
-.practice-saved-filter {
-  grid-column: 1 / -1;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  width: fit-content;
 }
 @media (min-width: 1100px) {
   .combined-practice-grid:has([data-option="skill"]) {
@@ -58,12 +59,28 @@
 .compact-option p {
   line-height: 1.4;
 }
-.refinement-card {
-  min-height: 58px;
+.practice-controls {
+  --practice-filter-height: 38px;
   margin-top: 12px;
   padding: 12px 15px;
+}
+.practice-controls:has(> .refinement-card) {
+  --practice-row-padding: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr 1px 1fr;
+  padding-block: 0;
+}
+.practice-controls:has(> .refinement-card)::after {
+  content: "";
+  grid-row: 2;
+  background: var(--line);
+}
+.practice-controls > .refinement-card {
+  grid-row: 1;
   display: flex;
   align-items: center;
+  padding-block: var(--practice-row-padding);
 }
 .practice-refinement-note {
   display: flex;
@@ -80,30 +97,41 @@
   color: var(--ielts);
 }
 .practice-refinement {
+  --refinement-column-gap: 24px;
   width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 8px var(--refinement-column-gap);
+}
+.refinement-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
-.practice-refinement > span {
+.refinement-row .refinement-label {
+  flex: none;
+  margin: 0;
   color: #596477;
   font-size: 12px;
   font-weight: 800;
-  white-space: nowrap;
+}
+.refinement-row select {
+  width: 190px;
+  min-width: 0;
+}
+.refinement-row select[data-practice-filter="practiceQuestions"] {
+  width: 104px;
 }
 .refinement-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-}
-.refinement-pills.secondary {
-  margin-left: auto;
-  padding-left: 14px;
-  border-left: 1px solid var(--line);
+  min-width: 0;
 }
 .refinement-pills button {
-  min-height: 34px;
+  min-height: var(--practice-choice-height);
   padding: 0 13px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -124,22 +152,28 @@
   color: var(--ielts-dark);
   box-shadow: inset 0 0 0 1px rgba(220, 60, 69, .08);
 }
-.refinement-fields {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(150px, 1fr));
-  align-items: end;
-}
-.refinement-fields.compact {
-  width: auto;
-  min-width: 180px;
-  grid-template-columns: 1fr;
-  margin-left: auto;
-}
-.refinement-card .field label {
-  margin-bottom: 5px;
-}
-.refinement-card .field select {
-  min-height: 38px;
+@media (min-width: 1021px) {
+  .practice-refinement {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .practice-refinement:has(> .refinement-row + .refinement-row) .refinement-pills button {
+    padding-inline: 9px;
+  }
+  .refinement-row + .refinement-row .refinement-pills:has(> button:nth-child(5)) button {
+    padding-inline: 7px;
+  }
+  .refinement-row + .refinement-row {
+    position: relative;
+  }
+  .refinement-row + .refinement-row::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--refinement-column-gap) / -2);
+    border-inline-start: 1px solid var(--line);
+  }
 }
 .practice-library-head {
   margin: 22px 0 10px;
@@ -161,9 +195,32 @@
   margin-bottom: 14px;
   padding: 13px;
   display: grid;
-  grid-template-columns: minmax(240px, 1.5fr) repeat(3, minmax(150px, .7fr));
+  grid-template-columns: minmax(175px, 1.5fr) repeat(3, minmax(120px, .7fr));
   align-items: end;
   gap: 10px;
+}
+.practice-controls .practice-filters {
+  margin: 0;
+  padding: 0;
+  align-items: center;
+}
+.practice-controls:has(> .refinement-card) > .practice-filters {
+  grid-row: 3;
+  align-content: center;
+  padding-block: var(--practice-row-padding);
+}
+.practice-controls .refinement-card select,
+.practice-controls .practice-filters :is(.practice-search, select) {
+  height: var(--practice-filter-height);
+  min-height: var(--practice-filter-height);
+}
+@media (min-width: 681px) {
+  .practice-controls .practice-filters {
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(120px, .32fr));
+  }
+  .practice-controls .practice-search {
+    grid-column: auto;
+  }
 }
 .practice-search {
   min-height: 43px;
@@ -189,12 +246,101 @@
   color: var(--ink);
 }
 .practice-test-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
+}
+.practice-library-head { scroll-margin-top: calc(var(--header-h) + 16px); }
+.practice-pagination {
+  --pagination-accent: var(--toeic);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 24px;
+}
+.practice-ielts .practice-pagination {
+  --pagination-accent: var(--ielts);
+}
+.practice-pagination button {
+  min-inline-size: 36px;
+  block-size: 36px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #171717;
+  cursor: pointer;
+}
+.practice-pagination button:is(:hover, :active) {
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+.practice-page-number {
+  border: 1px solid var(--line);
+  background: white;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.practice-page-number:hover {
+  border-color: var(--pagination-accent);
+  color: var(--pagination-accent);
+}
+.practice-page-number[aria-current="page"] {
+  border-color: var(--pagination-accent);
+  background: var(--pagination-accent);
+  color: white;
+  cursor: default;
+}
+.practice-pagination .practice-page-arrow {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.practice-page-arrow::before {
+  content: "";
+  inline-size: 8px;
+  block-size: 12px;
+  background: currentColor;
+  clip-path: polygon(25% 0, 100% 50%, 25% 100%, 0 83%, 50% 50%, 0 17%);
+}
+.practice-page-previous::before {
+  transform: scaleX(-1);
+}
+.practice-page-arrow:not(:disabled):is(:hover, :focus-visible) {
+  color: var(--pagination-accent);
+}
+.practice-page-arrow:disabled {
+  opacity: .35;
+  cursor: default;
+}
+.practice-pagination button:focus-visible {
+  outline: 2px solid var(--pagination-accent);
+  outline-offset: 2px;
+}
+.practice-page-gap {
+  min-inline-size: 20px;
+  text-align: center;
+  color: var(--muted);
+}
+@media (max-width: 400px) {
+  .practice-pagination { gap: 2px; }
+  .practice-pagination button { min-inline-size: 26px; padding-inline: 4px; }
+  .practice-page-gap { min-inline-size: 16px; }
 }
 .unified-test-card {
   min-height: 310px;
   display: flex;
   flex-direction: column;
+}
+.practice-format-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: .8rem;
 }
 .attempt-status {
   width: fit-content;

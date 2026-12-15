@@ -49,14 +49,15 @@ assert.equal((await list({ ...toeic, q: "Không có đề này" })).length, 0);
 assert.equal((await list({ ...toeic, q: "Office Operations", collection: "wikibooks" })).length, 0);
 const fullQuery = { exam: "toeic", scope: "full" };
 assert.equal((await list({ ...fullQuery, q: "de mau DAILYENGLISH" })).length, 1);
-assert.equal((await list({ ...fullQuery, q: "missing set", savedOnly: true })).length, 0);
+assert.equal((await list({ ...fullQuery, q: "missing set" })).length, 0);
 
 await bookmark(test, true, 401, { cookie: null });
 await bookmark(test, true, 403, { headers: { Origin: "http://localhost:1" } });
 await bookmark({ id: randomUUID() }, true, 404);
 await Promise.all([bookmark(test, true), bookmark(test, true)]);
-assert.deepEqual((await list({ ...toeic, savedOnly: true })).map(x => x.id), [test.id]);
-assert.equal((await list({ ...toeic, savedOnly: true }, other)).length, 0);
+const listedTest = async owner => (await list({ ...toeic, q: test.title }, owner)).find(item => item.id === test.id);
+assert.equal((await listedTest(cookie)).bookmarked, true);
+assert.equal((await listedTest(other)).bookmarked, false);
 
 const fixture = (await list({ ...toeic, collection: "etl-fixture" }))[0];
 if (process.argv.includes("--with-etl")) assert.ok(fixture, "publish the ETL fixture before testing collection sorting");
@@ -68,12 +69,12 @@ if (fixture) {
   assert.deepEqual(byTitle, [...byTitle].sort((a, b) => a.localeCompare(b, "vi")));
   assert.equal((await list({ ...toeic, sort: "saved" }))[0].id, test.id);
   await bookmark(fixture, true);
-  assert.equal((await list({ ...toeic, sort: "saved", savedOnly: true }))[0].id, fixture.id);
+  assert.equal((await list({ ...toeic, sort: "saved" }))[0].id, fixture.id);
   await bookmark(fixture, false);
 }
 await bookmark(test, false);
 await bookmark(test, false);
-assert.equal((await list({ ...toeic, savedOnly: true })).length, 0);
+assert.equal((await listedTest(cookie)).bookmarked, false);
 
 const readingSample = { exam: "toeic", part: "6", collection: "dailyenglish" };
 const [reading] = await list(readingSample);

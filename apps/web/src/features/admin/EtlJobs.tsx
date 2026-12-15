@@ -363,7 +363,6 @@ export function EtlJobs() {
           <option value={dolReadingUrl}>DOL Tự Học · URL đề Reading</option>
           <option value={dolListeningUrl}>DOL Tự Học · URL đề Listening toàn bài</option>
           <option value={dolCollectionUrl}>DOL Tự Học · URL bộ đề IELTS</option>
-          <option value="wikibooks-b2-prepositions">Wikibooks · Giới từ tiếng Anh</option>
           <optgroup label="Gói tệp đã cấp quyền">
             {connectorSources.flatMap(({ code }) => connectorOptions(code)).filter(({ key }) => key.includes("-import-"))
               .map(({ key }) => <option key={key} value={key}>{connectorNames.get(key)}</option>)}
@@ -395,8 +394,7 @@ export function EtlJobs() {
         </label>}
         <button type="button" className="btn btn-primary" disabled={busy || reviewBusy || usesSourceUrl && !sourceUrl.trim()}
           onClick={() => void create()}>
-          {fixture === "wikibooks-b2-prepositions" ? "Nhập từ Wikibooks" :
-            fixture === study4Batch ? "Crawl đề mới" :
+          {fixture === study4Batch ? "Crawl đề mới" :
               fixture === dolCollectionUrl ? "Nhập bộ đề từ URL" :
                 usesSourceUrl ? "Lấy đề từ URL" : fixture.includes("-import-") ? "Nhập gói dữ liệu" : "Chạy import mẫu"}
         </button>
@@ -434,7 +432,6 @@ export function EtlJobs() {
           <option value="">Tất cả nguồn</option>
           <option value="study4">Study4 · TOEIC</option>
           <option value="dol">DOL Tự Học · IELTS</option>
-          <option value="wikibooks">Wikibooks</option>
           <option value="dailyenglish">Dữ liệu mẫu DailyEnglish</option>
         </select>
       </label></div>

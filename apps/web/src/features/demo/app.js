@@ -16,11 +16,10 @@ export function createDemo(options, navigate, app, modalRoot, toastRoot, mock, n
     practiceQuestions: '25',
     practiceMiniPart: 'all',
     practiceQuestionType: '',
-    practiceCollection: 'all',
     practiceStatus: 'all',
-    practiceSort: 'newest',
+    practiceSort: options.practiceApi ? 'catalog' : 'newest',
+    practicePage: 1,
     practiceSearch: '',
-    practiceSavedOnly: false,
     setupMode: 'simulation',
     flashFlipped: false,
     audioPlaying: false,
@@ -49,12 +48,10 @@ export function createDemo(options, navigate, app, modalRoot, toastRoot, mock, n
     }
     if (options.practiceApi) {
       state.practiceSearch = options.catalogSearch ?? '';
-      if (['dailyenglish', 'wikibooks', 'etl-fixture', 'study4', 'dol'].includes(options.catalogCollection))
-        state.practiceCollection = options.catalogCollection;
       if (['new', 'in_progress', 'completed'].includes(options.catalogStatus))
         state.practiceStatus = options.catalogStatus;
       if (['title', 'newest', 'saved'].includes(options.catalogSort)) state.practiceSort = options.catalogSort;
-      state.practiceSavedOnly = Boolean(options.catalogSavedOnly);
+      state.practicePage = options.catalogPage ?? 1;
     }
   }
   state.resultMode = options.exam || 'toeic';
@@ -129,7 +126,6 @@ export function createDemo(options, navigate, app, modalRoot, toastRoot, mock, n
         if (destination === 'toeic' || destination === 'ielts') {
           state.practiceMode = destination;
           state.practiceOption = 'full';
-          state.practiceCollection = 'all';
           state.practiceStatus = 'all';
           state.practiceSearch = '';
           go(destination);

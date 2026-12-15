@@ -77,10 +77,10 @@ internal static class AttemptEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
         var now = DatabaseNow();
-        var version = await db.PracticeTestVersions
+        var version = await db.AvailablePracticeVersions
             .Include(x => x.PracticeTest).Include(x => x.Questions).ThenInclude(x => x.Options)
             .Include(x => x.Passages).Include(x => x.ListeningClips).AsSplitQuery()
-            .Where(x => x.PracticeTestId == request.TestId && x.PublishedAt != null &&
+            .Where(x => x.PracticeTestId == request.TestId &&
                 (x.PracticeTest.Exam == "toeic" || (x.PracticeTest.Exam == "ielts" &&
                     (x.PracticeTest.Track != null || x.PracticeTest.Skill == "listening"))))
             .OrderByDescending(x => x.Number).FirstOrDefaultAsync(ct);
@@ -290,6 +290,8 @@ internal static class AttemptEndpoints
         CatalogDbContext db, CancellationToken ct) =>
         WithAttempt(db, attemptId, user, async source =>
         {
+            if (!await db.AvailablePracticeVersions.AnyAsync(version => version.Id == source.TestVersionId, ct))
+                return Error(404, "test_not_found", "Đề luyện này không khả dụng.");
             await FinalizeIfExpired(db, source, ct);
             if (source.SubmittedAt == null) return Error(409, "attempt_in_progress", "Bài chưa được nộp.");
             if (request.TargetCorrect < 1 || request.TimeLimitMinutes is < 1 or > 120)

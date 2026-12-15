@@ -39,8 +39,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
     practiceQuestionCount={typeof query.questionCount === "string" && /^\d{1,2}$/.test(query.questionCount) ? query.questionCount : undefined}
     practiceQuestionType={typeof query.questionType === "string" ? query.questionType : undefined}
     catalogSearch={typeof query.q === "string" ? query.q.slice(0, 120) : undefined}
-    catalogCollection={typeof query.collection === "string" ? query.collection : undefined}
     catalogStatus={typeof query.status === "string" ? query.status : undefined}
     catalogSort={typeof query.sort === "string" ? query.sort : undefined}
-    catalogSavedOnly={query.savedOnly === "true"} />;
+    catalogPage={typeof query.page === "string" && /^[1-9]\d{0,8}$/.test(query.page) ? Number(query.page) : undefined} />;
 }

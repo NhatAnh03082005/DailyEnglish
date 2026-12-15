@@ -9,7 +9,7 @@ import type { AttemptResult, AttemptReview, Mistake, PracticeTestSummary, ScoreT
 import { Icon } from "@/shared/ui/Icon";
 import { XpBreakdown } from "@/shared/ui/XpBreakdown";
 
-import { practiceAttemptHref, practiceScreen, type AttemptScreen } from "./attempt-links";
+import { practiceAttemptHref, practiceScreen, practiceTestTitle, type AttemptScreen } from "./attempt-links";
 import { attemptStatusLabel, usePracticeAttempt } from "./use-practice-attempt";
 import { formatToeicAnswer } from "./toeic-answers";
 import { PracticeSourceCredit } from "./PracticeSourceCredit";
@@ -115,8 +115,9 @@ export function PracticeAttempt({ id, accountId, screen }: { id: string; account
     disabled={ielts ? locked || timeExpired : actionDisabled} onClick={() => inListeningPhase ? confirmListening() : setConfirm("submit")}>
     {inListeningPhase ? "Finish Listening" : "Submit"}
   </button>;
+  const display = practiceTestTitle(snapshot.test.title, snapshot.test.exam);
   const testTitle = (snapshot.sourceAttemptId ? "Retry · " : "") +
-    (ielts ? ieltsTitle(snapshot.test.title) : snapshot.test.title.replace("Đề mẫu DailyEnglish", "DailyEnglish sample test"));
+    (ielts ? ieltsTitle(display.title) : display.title.replace("Đề mẫu DailyEnglish", "DailyEnglish sample test"));
   const fullListeningAudio = !ielts && inListeningPhase && !listeningExpired && snapshot.fullListeningClipId
     ? <ListeningPlayer key={snapshot.fullListeningClipId} attemptId={snapshot.id} compact showImage={false} english
         clip={{ id: snapshot.fullListeningClipId, hasImage: false }} />
@@ -134,6 +135,7 @@ export function PracticeAttempt({ id, accountId, screen }: { id: string; account
       <div className="exam-brand"><Link href={snapshot.sourceAttemptId ? practiceAttemptHref(snapshot.sourceAttemptId, "mistakes") : catalog(snapshot.test)}
         aria-label={snapshot.sourceAttemptId ? "Back to original answers" : "Back to practice and keep draft"} className="brand-mark">D</Link>
         <div className="exam-title"><strong title={testTitle}>{testTitle}</strong>
+          {display.oldFormat && <span>(Old format)</span>}
           <span>{sectionLabel && sectionLabel + " · "}Target {targetLabel(snapshot.target, snapshot.targetCorrect, total, true)} · {snapshot.mode === "simulation" ? "Simulation" : "Practice"}</span></div>
       </div>
       {audio && <div className={ielts ? ieltsStyles.headerMedia : toeicStyles.headerMedia}>{audio}</div>}

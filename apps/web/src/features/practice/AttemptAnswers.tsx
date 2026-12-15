@@ -14,7 +14,7 @@ export function AttemptAnswers({ options, selected, disabled, onSelect, name, la
   return <div className={styles.answerOptions} role="radiogroup" aria-labelledby={labelledBy}>
     {options.map(option => <label key={option.id}>
       <input type="radio" name={name} checked={option.id === selected} disabled={disabled} onChange={() => onSelect(option.id)} />
-      <span><strong>{toeicAnswerLabel(option.label)}</strong>{option.text.trim() && ` ${option.text}`}</span>
+      <span><strong>{toeicAnswerLabel(option.label, option.text)}</strong>{option.text.trim() && ` ${option.text}`}</span>
     </label>)}
   </div>;
 }

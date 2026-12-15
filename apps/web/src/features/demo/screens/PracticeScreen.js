@@ -1,6 +1,8 @@
 import { createPracticeCatalog } from '../mock/practice/catalog.js';
 import { createAttempt, listPracticeTests, setPracticeBookmark } from '@/shared/api/generated/dailyEnglish';
-import { practiceAttemptHref, practiceScreen } from '@/features/practice/attempt-links';
+import { practiceAttemptHref, practiceScreen, practiceTestTitle } from '@/features/practice/attempt-links';
+
+const catalogPageSize = 16;
 
 const questionTypes = {
   reading: [
@@ -16,6 +18,27 @@ const questionTypes = {
     ['note-completion', 'Note Completion'],
   ],
 };
+
+function practicePagination(page, lastPage) {
+  if (lastPage < 2) return '';
+
+  const start = Math.max(1, Math.min(page - 1, lastPage - 2));
+  const nearby = Array.from({ length: Math.min(3, lastPage) }, (_, index) => start + index);
+  const pages = [...new Set([1, ...nearby, lastPage])];
+  const pageButton = number => `<button type="button" class="practice-page-number" data-action="practice-page" data-value="${number}" aria-label="Trang ${number}" ${number === page ? 'aria-current="page"' : ''}>${number}</button>`;
+  const buttons = pages.map((number, index) => {
+    const previous = pages[index - 1];
+    if (number - previous === 2) return pageButton(previous + 1) + pageButton(number);
+    if (number - previous > 2) return `<span class="practice-page-gap" aria-hidden="true">…</span>${pageButton(number)}`;
+    return pageButton(number);
+  }).join('');
+
+  return `<nav class="practice-pagination" aria-label="Phân trang thư viện đề">
+    <button type="button" class="practice-page-arrow practice-page-previous" data-action="practice-page" data-value="${page - 1}" aria-label="Trang trước" ${page === 1 ? 'disabled' : ''}></button>
+    ${buttons}
+    <button type="button" class="practice-page-arrow" data-action="practice-page" data-value="${page + 1}" aria-label="Trang sau" ${page === lastPage ? 'disabled' : ''}></button>
+  </nav>`;
+}
 
 export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon, render, go, navigatePath, practiceApi }) {
     const escapeAttribute = (value) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -45,10 +68,9 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
     if (!scope) return null;
     const q = state.practiceSearch.trim();
     return { ...scope, ...(q ? { q } : {}),
-      ...(state.practiceCollection !== 'all' ? { collection: state.practiceCollection } : {}),
       ...(state.practiceStatus !== 'all' ? { status: state.practiceStatus } : {}),
-      ...(state.practiceSort !== 'newest' ? { sort: state.practiceSort } : {}),
-      ...(state.practiceSavedOnly ? { savedOnly: true } : {}) };
+      ...(state.practiceSort !== 'catalog' ? { sort: state.practiceSort } : {}),
+      ...(state.practicePage > 1 ? { page: state.practicePage } : {}) };
   }
   const catalogs = new Map();
   const catalogUrl = filter => `/app/practice?${new URLSearchParams(filter)}`;
@@ -77,11 +99,13 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
     const loading = { status: 'loading' };
     catalogs.set(key, loading);
     try {
-      const response = await listPracticeTests({ sort: 'newest', ...filter }, { signal: requests.signal });
+      const response = await listPracticeTests({ page: 1, ...filter }, { signal: requests.signal });
       if (catalogs.get(key) !== loading) return;
       if (response.status === 401 && !requests.signal.aborted && catalogKey() === key) login(filter);
       if (response.status !== 200) throw Error('Could not load the practice catalog');
-      catalogs.set(key, { status: 'ready', tests: response.data });
+      const total = Number(response.headers.get('X-Total-Count') ?? response.data.length);
+      const lastPage = Math.max(1, Math.ceil(total / catalogPageSize));
+      catalogs.set(key, { status: 'ready', tests: response.data, total, lastPage });
     } catch {
       if (catalogs.get(key) === loading) catalogs.set(key, { status: 'error' });
     } finally {
@@ -121,7 +145,9 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
     const status = test.status === 'completed' ? 'done' : test.status === 'in_progress' ? 'progress' : 'new';
     const label = { done: 'Đã hoàn thành', progress: 'Đang làm', new: 'Chưa làm' }[status];
     const action = { done: 'Làm lại', progress: 'Tiếp tục', new: 'Chọn bài' }[status];
-    const title = escapeAttribute(test.title);
+    const display = practiceTestTitle(test.title, test.exam);
+    const title = escapeAttribute(display.title);
+    const formatNote = display.oldFormat ? '<span class="practice-format-note">(Old format)</span>' : '';
     const lastResult = test.latestAttemptId
       ? `<div class="recent-result"><span>Kết quả gần nhất</span><a href="/app/attempts/${test.latestAttemptId}/results?source=api"><strong>${test.latestCorrect}/${test.latestTotal} câu đúng</strong></a></div>`
       : '';
@@ -133,7 +159,7 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
     const availability = sizes.length ? `Có thể chọn ${sizes.join(', ')} câu với phạm vi này.` :
       `Không đủ nhóm câu cho bộ lọc này${test.availableQuestionCounts?.length ? ` (tối đa ${test.availableQuestionCounts.at(-1)} câu)` : ''}.`;
     return `<article class="card test-card unified-test-card" data-search="${title.toLocaleLowerCase('vi')}"><div class="test-card-head"><span class="test-type ${test.exam}">${icon('file',22)}</span>
-      <button type="button" class="bookmark ${test.bookmarked?'saved':''}" data-action="api-bookmark" data-test-id="${test.id}" aria-label="${test.bookmarked?'Bỏ lưu đề':'Lưu đề'}" aria-pressed="${Boolean(test.bookmarked)}" ${pendingBookmarks.has(test.id)?'disabled':''}>${icon('bookmark',17)}</button></div><h3>${title}</h3>${test.questionCount ?
+      <button type="button" class="bookmark ${test.bookmarked?'saved':''}" data-action="api-bookmark" data-test-id="${test.id}" aria-label="${test.bookmarked?'Bỏ lưu đề':'Lưu đề'}" aria-pressed="${Boolean(test.bookmarked)}" ${pendingBookmarks.has(test.id)?'disabled':''}>${icon('bookmark',17)}</button></div><h3>${title}</h3>${formatNote}${test.questionCount ?
       `<div class="test-meta"><span class="meta-item">${icon('file',14)}${test.questionCount} câu</span><span class="meta-item">${icon('clock',14)}${test.suggestedMinutes} phút</span></div><span class="attempt-status ${status}">${label}</span>`
       : `<p>${availability}</p>`}${lastResult}${credit}<div class="test-card-foot"><span class="practice-kind">${category}</span>${test.questionCount ?
       `<button class="btn ${ielts?'btn-red':'btn-primary'} btn-sm" data-action="api-open-target" data-test-id="${test.id}">${action}</button>` : ''}</div></article>`;
@@ -177,42 +203,69 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
     return `<option value="${count}">${count} câu mẫu</option>`;
   }
 
+  function refinementChoices(label, action, selected, options) {
+    return `<div class="refinement-row" role="group" aria-label="${label}">
+      <span class="refinement-label" aria-hidden="true">${label}</span>
+      <div class="refinement-pills">${options.map(([value, title]) => {
+        const active = selected === String(value);
+        return `<button type="button" class="${active ? 'active' : ''}" aria-pressed="${active}" data-action="${action}" data-value="${value}">${title}</button>`;
+      }).join('')}</div></div>`;
+  }
+
+  function refinementSelect(label, key, options) {
+    const id = `practice-refinement-${key}`;
+    return `<div class="field refinement-row">
+      <label class="refinement-label" for="${id}">${label}</label>
+      <select id="${id}" data-practice-filter="${key}">${options}</select>
+    </div>`;
+  }
+
   function practiceRefinement(ielts) {
     const option = state.practiceOption;
     if (option === 'full' && !(ielts && practiceApi)) return `<div class="practice-refinement-note">${icon('lock',17)} ${practiceApi ? 'Đề mẫu gồm 100 câu Listening và 100 câu Reading' : mock ? 'Đề mẫu rút gọn để kiểm thử' : 'Cấu trúc và thời gian thi được giữ theo chuẩn'} ${ielts?'IELTS':'TOEIC'}.</div>`;
-    if (!ielts && option === 'part') return `<div class="practice-refinement"><span>Chọn Part</span><div class="refinement-pills">${[1,2,3,4,5,6,7].map(p=>`<button class="${state.practicePart===String(p)?'active':''}" data-action="practice-part" data-value="${p}">Part ${p}</button>`).join('')}</div></div>`;
+    const toeicParts = [1,2,3,4,5,6,7];
+    if (!ielts && option === 'part') return refinementChoices('Chọn Part', 'practice-part', state.practicePart,
+      toeicParts.map(part => [part, `Part ${part}`]));
+    const skill = state.practiceSkill;
+    const skills = refinementChoices('Chọn kỹ năng', 'practice-skill', skill, [['listening','Listening'],['reading','Reading']]);
     if (!ielts && practiceApi && (option === 'skill' || option === 'mini')) {
-      const parts = state.practiceSkill === 'listening' ? [1,2,3,4] : [5,6,7];
-      return `<div class="practice-refinement refinement-fields"><label class="field">Kỹ năng<select data-practice-filter="practiceSkill">
-        <option value="reading" ${state.practiceSkill==='reading'?'selected':''}>Reading</option>
-        <option value="listening" ${state.practiceSkill==='listening'?'selected':''}>Listening</option></select></label>
-        ${option === 'mini' ? `<label class="field">Part<select data-practice-filter="practiceMiniPart"><option value="all">Tất cả Part</option>${parts.map(part =>
-          `<option value="${part}" ${state.practiceMiniPart===String(part)?'selected':''}>Part ${part}</option>`).join('')}</select></label>
-        <label class="field">Số câu<select data-practice-filter="practiceQuestions">${miniSize(false, [10,25,50])}</select></label>` : ''}</div>`;
+      const parts = skill === 'listening' ? [1,2,3,4] : [5,6,7];
+      return skills + (option === 'mini'
+        ? refinementChoices('Chọn Part', 'practice-mini-part', state.practiceMiniPart, [['all','Tất cả Part'], ...parts.map(part => [part, `Part ${part}`])])
+          + refinementChoices('Số câu', 'practice-question-count', state.practiceQuestions, [10,25,50].map(count => [count, `${count} câu`]))
+        : '');
     }
-    if (!ielts && option === 'mini') return `<div class="practice-refinement refinement-fields"><div class="field"><label>Kỹ năng</label><select data-practice-filter="practiceSkill"><option value="reading" ${state.practiceSkill==='reading'?'selected':''}>Reading</option><option value="listening" ${state.practiceSkill==='listening'?'selected':''}>Listening</option></select></div><div class="field"><label>Part</label><select data-practice-filter="practicePart">${[1,2,3,4,5,6,7].map(p=>`<option value="${p}" ${state.practicePart===String(p)?'selected':''}>Part ${p}</option>`).join('')}</select></div><div class="field"><label>Số câu</label><select data-practice-filter="practiceQuestions">${miniSize(false, [10,25,50])}</select></div></div>`;
-    const skillPills = `<div class="practice-refinement"><span>Chọn kỹ năng</span><div class="refinement-pills"><button class="${state.practiceSkill==='listening'?'active':''}" data-action="practice-skill" data-value="listening">Listening</button><button class="${state.practiceSkill==='reading'?'active':''}" data-action="practice-skill" data-value="reading">Reading</button></div>${state.practiceSkill==='reading'?`<div class="refinement-pills secondary"><button class="${state.practiceTrack==='academic'?'active':''}" data-action="practice-track" data-value="academic">Academic</button><button class="${state.practiceTrack==='general'?'active':''}" data-action="practice-track" data-value="general">General Training</button></div>`:''}</div>`;
-    if (option === 'full') return skillPills;
+    if (!ielts && option === 'mini') {
+      return refinementSelect('Chọn kỹ năng', 'practiceSkill',
+        `<option value="reading" ${skill === 'reading' ? 'selected' : ''}>Reading</option><option value="listening" ${skill === 'listening' ? 'selected' : ''}>Listening</option>`)
+        + refinementSelect('Chọn Part', 'practicePart', toeicParts.map(part =>
+          `<option value="${part}" ${state.practicePart === String(part) ? 'selected' : ''}>Part ${part}</option>`).join(''))
+        + refinementSelect('Số câu', 'practiceQuestions', miniSize(false, [10,25,50]));
+    }
+    const tracks = skill === 'reading'
+      ? refinementChoices('Loại bài đọc', 'practice-track', state.practiceTrack, [['academic','Academic'],['general','General Training']])
+      : '';
+    const ieltsChoices = `${skills}${tracks}`;
     if (option === 'section' && practiceApi) {
-      const listening = state.practiceSkill === 'listening';
+      const listening = skill === 'listening';
       const kind = listening ? 'Part' : state.practiceTrack === 'general' ? 'Section' : 'Passage';
       const parts = listening ? [1,2,3,4] : [1,2,3];
-      return skillPills + `<div class="practice-refinement"><span>${listening ? 'Chọn đoạn nghe' : 'Chọn đoạn đọc'}</span><div class="refinement-pills">${parts.map(p =>
-        `<button class="${state.practiceSection===String(p)?'active':''}" data-action="ielts-section" data-value="${p}">${kind} ${p}</button>`).join('')}</div></div>`;
+      const sections = refinementChoices(listening ? 'Chọn đoạn nghe' : 'Chọn đoạn đọc', 'ielts-section', state.practiceSection,
+        parts.map(part => [part, `${kind} ${part}`]));
+      return ieltsChoices + sections;
     }
-    if (option === 'section') return skillPills;
+    if (option === 'full' || option === 'section') return ieltsChoices;
     if (practiceApi) {
-      const skill = state.practiceSkill;
       const tests = catalogs.get(catalogKey())?.tests ?? [];
       const defaults = skill === 'reading' ? [13,14,26,27] : [10,20,30];
       const sizes = [...new Set([...(tests.flatMap(test => test.availableQuestionCounts ?? []).filter(count => count < 40)),
         ...defaults, Number(state.practiceQuestions)])].sort((a,b) => a-b);
-      return `${skillPills}<div class="practice-refinement refinement-fields compact"><label class="field">Dạng câu
-        <select data-practice-filter="practiceQuestionType"><option value="">Tất cả dạng câu</option>${questionTypes[skill].map(([value,label]) =>
-          `<option value="${value}" ${state.practiceQuestionType===value?'selected':''}>${label}</option>`).join('')}</select></label>
-        ${state.practiceQuestionType ? '' : `<label class="field">Số câu<select data-practice-filter="practiceQuestions">${miniSize(true, sizes)}</select></label>`}</div>`;
+      const types = refinementSelect('Dạng câu', 'practiceQuestionType', `<option value="">Tất cả dạng câu</option>${questionTypes[skill].map(([value,label]) =>
+        `<option value="${value}" ${state.practiceQuestionType === value ? 'selected' : ''}>${label}</option>`).join('')}`);
+      const count = state.practiceQuestionType ? '' : refinementSelect('Số câu', 'practiceQuestions', miniSize(true, sizes));
+      return ieltsChoices + types + count;
     }
-    return `${skillPills}<div class="practice-refinement refinement-fields compact"><div class="field"><label>Số câu</label><select data-practice-filter="practiceQuestions">${miniSize(true, [10,12,15,20])}</select></div></div>`;
+    return ieltsChoices + refinementSelect('Số câu', 'practiceQuestions', miniSize(true, [10,12,15,20]));
   }
 
   function syncPracticeSearch() {
@@ -239,7 +292,6 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
       if (ielts && ['section','mini'].includes(state.practiceOption) && test.skill !== state.practiceSkill) return false;
       if (ielts && ['section','mini'].includes(state.practiceOption) && state.practiceSkill === 'reading' && test.track !== state.practiceTrack) return false;
       if (ielts && state.practiceOption === 'mini' && !mock && test.questions !== Number(state.practiceQuestions)) return false;
-      if (state.practiceCollection !== 'all' && test.collection !== state.practiceCollection) return false;
       if (state.practiceStatus !== 'all' && test.status !== state.practiceStatus) return false;
       return true;
     });
@@ -281,31 +333,35 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
       ['mini','Mini test','Chọn kỹ năng, Part và số câu','bolt'],
     ];
     const tests = real ? (catalog?.tests ?? []) : filteredPracticeTests();
-    const collections = real ? [['all','Tất cả bộ đề'],['dailyenglish','Đề mẫu DailyEnglish'],
-      ...(!ielts && state.practiceOption === 'part' && state.practicePart === '5' ? [['wikibooks','Wikibooks']] : []),
-      ['etl-fixture','Bộ nhập thử ETL'], ['study4','Study4'], ['dol','DOL Tự Học']]
-      : ielts ? [['all','Tất cả bộ đề'],['cambridge','Cambridge'],['general','General Training'],['skills','Bộ luyện kỹ năng']] : [['all','Tất cả bộ đề'],['ets','ETS'],['ybm','YBM'],['skills','Bộ luyện kỹ năng']];
+    const lastPage = catalog?.lastPage ?? 1;
+    const page = Math.min(state.practicePage, lastPage);
+    const sorts = real ? [['catalog','Theo bộ đề'],['newest','Mới nhất'],['title','Tên A–Z'],['saved','Đã lưu trước']]
+      : [['newest','Mới nhất'],['popular','Đánh giá cao'],['saved','Đã lưu trước']];
     return shell(`
-    <header class="page-head combined-practice-head"><div><p class="eyebrow">Luyện đề</p><h1>Bạn muốn luyện gì hôm nay?</h1><p>Chọn kỳ thi, kiểu luyện và một đề phù hợp. Thời gian cùng target chỉ được thiết lập sau khi bạn chọn bài.</p></div><button class="btn" data-route="profile">${icon('clock',17)} Lịch sử làm bài</button></header>
+    <header class="page-head combined-practice-head"><div><p class="eyebrow">Luyện đề</p><h1>Bạn muốn luyện gì hôm nay?</h1></div><button class="btn" data-route="profile">${icon('clock',17)} Lịch sử làm bài</button></header>
     <div class="mode-switch combined-mode-switch"><button data-mode="toeic" data-action="practice-mode" class="${!ielts?'active':''}">TOEIC</button><button data-mode="ielts" data-action="practice-mode" class="${ielts?'active':''}">IELTS</button></div>
     <section class="practice-grid combined-practice-grid">${options.map(([key,title,desc,ic])=>`<button type="button" class="card practice-option compact-option ${ielts?'ielts':''} ${state.practiceOption===key?'selected':''}" data-action="practice-option" data-option="${key}"><span class="option-check"></span><span class="option-icon">${icon(ic,21)}</span><span><h3>${title}</h3><p>${desc}</p></span></button>`).join('')}</section>
-    <section class="card refinement-card ${ielts?'ielts-refinement':''}">${practiceRefinement(ielts)}</section>
-    <section class="practice-library-head"><div><p class="eyebrow" style="color:${ielts?'var(--ielts)':'var(--toeic)'}">Thư viện đề</p><h2>Tìm bài phù hợp</h2><p><span data-role="result-count">${tests.length}</span> đề phù hợp với lựa chọn hiện tại.</p></div></section>
-    <section class="card practice-filters"><label class="practice-search">${icon('search',18)}<input maxlength="120" value="${escapeAttribute(state.practiceSearch)}" data-action="practice-search" aria-label="Tìm tên đề" placeholder="Tìm tên đề..." /></label>
-    <label class="field">Bộ đề<select data-practice-filter="practiceCollection">${collections.map(([v,l])=>`<option value="${v}" ${state.practiceCollection===v?'selected':''}>${l}</option>`).join('')}</select></label>
-    <label class="field">Trạng thái<select data-practice-filter="practiceStatus">${[['all','Tất cả trạng thái'],['new','Chưa làm'],[real?'in_progress':'progress','Đang làm'],[real?'completed':'done','Đã hoàn thành']].map(([v,l])=>
-      `<option value="${v}" ${state.practiceStatus===v?'selected':''}>${l}</option>`).join('')}</select></label>
-    <label class="field">Sắp xếp<select data-practice-filter="practiceSort">${[['newest','Mới nhất'],real?['title','Tên A–Z']:['popular','Đánh giá cao'],['saved','Đã lưu trước']].map(([v,l])=>
-      `<option value="${v}" ${state.practiceSort===v?'selected':''}>${l}</option>`).join('')}</select></label>
-    ${real?`<label class="practice-saved-filter"><input type="checkbox" data-practice-filter="practiceSavedOnly" ${state.practiceSavedOnly?'checked':''} /> Chỉ đề đã lưu</label>`:''}</section>
+    <section class="card practice-controls" aria-label="Bộ lọc luyện đề">
+      ${ielts || state.practiceOption !== 'full' ? `<div class="refinement-card ${ielts?'ielts-refinement':''}"><div class="practice-refinement">${practiceRefinement(ielts)}</div></div>` : ''}
+      <div class="practice-filters"><label class="practice-search">${icon('search',18)}<input maxlength="120" value="${escapeAttribute(state.practiceSearch)}" data-action="practice-search" aria-label="Tìm tên đề" placeholder="Tìm tên đề..." /></label>
+      <div class="field"><select aria-label="Trạng thái" data-practice-filter="practiceStatus">${[['all','Tất cả trạng thái'],['new','Chưa làm'],[real?'in_progress':'progress','Đang làm'],[real?'completed':'done','Đã hoàn thành']].map(([v,l])=>
+        `<option value="${v}" ${state.practiceStatus===v?'selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><select aria-label="Sắp xếp" data-practice-filter="practiceSort">${sorts.map(([v,l])=>
+        `<option value="${v}" ${state.practiceSort===v?'selected':''}>${l}</option>`).join('')}</select></div>
+      </div>
+    </section>
+    <div class="practice-library-head"><p><span data-role="result-count">${catalog?.total ?? tests.length}</span> đề phù hợp với lựa chọn hiện tại.</p></div>
     ${bookmarkNotice?`<p role="status">${bookmarkNotice}</p>`:''}
     ${catalog?.status === 'loading' ? `<p role="status">Đang tải thư viện ${label}…</p>` : ''}
     ${catalog?.status === 'error' ? `<div class="card card-pad" role="alert">Chưa tải được đề ${label}. <button type="button" class="btn" data-action="api-retry">Thử lại</button></div>` : ''}
-    <section class="grid grid-3 practice-test-grid">${tests.map(test=>real ? apiTestCard(test) : practiceTestCard(test,state.practiceMode)).join('')}</section>
-    <div class="card practice-empty ${tests.length || (real && catalog?.status !== 'ready')?'hidden':''}" data-role="practice-empty">${icon('search',24)}<h3>Chưa có đề phù hợp</h3><p>Hãy thử đổi Part, kỹ năng hoặc bộ lọc.</p></div>`, 'combined-practice');
+    <section class="grid practice-test-grid">${tests.map(test=>real ? apiTestCard(test) : practiceTestCard(test,state.practiceMode)).join('')}</section>
+    ${practicePagination(page, lastPage)}
+    <div class="card practice-empty ${tests.length || (real && catalog?.status !== 'ready')?'hidden':''}" data-role="practice-empty">${icon('search',24)}<h3>Chưa có đề phù hợp</h3><p>Hãy thử đổi Part, kỹ năng hoặc bộ lọc.</p></div>`, ielts ? 'combined-practice practice-ielts' : 'combined-practice');
   }
 
   function targetModal(exam = 'TOEIC Full Test', runner = '', questions = '40', suggestedTime = '60 phút', examMode = 'toeic', kind = 'full', setupMode = state.setupMode) {
+    const display = practiceTestTitle(exam, examMode);
+    const formatNote = display.oldFormat ? '<span class="practice-format-note">(Old format)</span>' : '';
     exam = escapeAttribute(exam);
     const ielts = examMode === 'ielts';
     const targetRunner = runner || (ielts ? 'reading' : 'listening');
@@ -322,7 +378,7 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
     const splitClock = apiSelection?.selection?.scope === 'full' && !ielts;
     const fixedDuration = splitClock || simulation;
     state.setupMode = setupMode;
-    modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal setup-modal ${ielts?'ielts-setup':''}" role="dialog" aria-modal="true" aria-labelledby="setup-title" data-action="modal-body"><div class="modal-head"><div><p class="eyebrow">Thiết lập trước bài</p><h2 id="setup-title">Chuẩn bị bài luyện</h2><p>${exam}</p></div><button class="modal-close" data-action="close-modal" aria-label="Đóng">${icon('close',18)}</button></div>
+    modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><section class="modal setup-modal ${ielts?'ielts-setup':''}" role="dialog" aria-modal="true" aria-labelledby="setup-title" data-action="modal-body"><div class="modal-head"><div><p class="eyebrow">Thiết lập trước bài</p><h2 id="setup-title">Chuẩn bị bài luyện</h2><p>${escapeAttribute(display.title)}</p>${formatNote}</div><button class="modal-close" data-action="close-modal" aria-label="Đóng">${icon('close',18)}</button></div>
     <div class="setup-summary"><div><span>Phạm vi</span><strong>${total} câu</strong></div><div><span>Thời gian đề xuất</span><strong>${suggestedTime}</strong></div><div><span>Hình thức</span><strong>${({full:'Toàn bài',part:'Theo phần',section:'Theo phần',skill:'Theo kỹ năng',type:'Theo dạng câu'})[kind] ?? 'Mini test'}</strong></div></div>
     <div class="setup-section"><label>Chế độ làm bài</label><div class="setup-mode-switch"><button class="${simulation?'active':''}" data-action="modal-practice-mode" data-value="simulation" data-exam="${exam}" data-runner="${targetRunner}" data-questions="${total}" data-time="${suggestedTime}" data-exam-mode="${examMode}" data-kind="${kind}"><strong>Mô phỏng thi thật</strong><span>Giữ đúng thời gian của đề</span></button><button class="${!simulation?'active':''}" data-action="modal-practice-mode" data-value="practice" data-exam="${exam}" data-runner="${targetRunner}" data-questions="${total}" data-time="${suggestedTime}" data-exam-mode="${examMode}" data-kind="${kind}"><strong>Luyện tập</strong><span>${splitClock?'Bấm giờ riêng từng phần':'Được tùy chỉnh thời gian'}</span></button></div></div>
     <div class="setup-fields"><div class="field"><label>Thời gian</label><select aria-label="Thời gian" ${fixedDuration?'disabled':''}><option>${splitClock?'Listening 50 phút · Reading 70 phút':suggestedTime}</option>${fixedDuration?'':'<option>Không giới hạn</option><option>15 phút</option><option>30 phút</option><option>60 phút</option>'}</select><small>${splitClock?'Giờ Reading bắt đầu sau khi xác nhận hoàn thành Listening.':simulation?'Thời gian được khóa trong chế độ mô phỏng.':'Bạn có thể chọn nhịp luyện phù hợp.'}</small></div><div class="field"><label>Target của bạn</label><div class="target-count"><input type="number" aria-label="Target của bạn" aria-describedby="target-range" required min="${minimum}" max="${maximum}" step="${step}" value="${target}" /><span>/ ${maximum} ${unit}</span></div><small id="target-range">${targetHint}</small></div></div>
@@ -341,14 +397,11 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
       state.practiceQuestions = state.practiceMode === 'toeic' ? '25' : '12';
       state.practiceMiniPart = 'all';
       state.practiceQuestionType = '';
-      state.practiceCollection = 'all';
       state.practiceStatus = 'all';
       state.practiceSearch = '';
-      state.practiceSavedOnly = false;
       updatePracticeView();
     } else if (action === 'practice-option') {
       state.practiceOption = el.dataset.option;
-      state.practiceCollection = 'all';
       if (state.practiceMode === 'toeic') {
         if (state.practiceOption !== 'part') state.practicePart = '5';
         state.practiceSkill = 'reading';
@@ -360,18 +413,33 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
       updatePracticeView();
     } else if (action === 'practice-part') {
       state.practicePart = el.dataset.value;
-      state.practiceCollection = 'all';
       updatePracticeView();
     } else if (action === 'practice-skill') {
+      if (state.practiceSkill === el.dataset.value && state.practiceMode === 'toeic') return true;
       state.practiceSkill = el.dataset.value;
       state.practiceQuestionType = '';
-      if (practiceApi) state.practiceQuestions = state.practiceSkill === 'reading' ? '13' : '10';
+      if (state.practiceMode === 'toeic') state.practiceMiniPart = 'all';
+      else if (practiceApi) state.practiceQuestions = state.practiceSkill === 'reading' ? '13' : '10';
       if (state.practiceSkill === 'reading' && state.practiceSection === '4') state.practiceSection = '1';
+      updatePracticeView();
+    } else if (action === 'practice-mini-part' || action === 'practice-question-count') {
+      const key = action === 'practice-mini-part' ? 'practiceMiniPart' : 'practiceQuestions';
+      if (state[key] === el.dataset.value) return true;
+      state[key] = el.dataset.value;
       updatePracticeView();
     } else if (action === 'practice-track') {
       state.practiceTrack = el.dataset.value; updatePracticeView();
     } else if (action === 'ielts-section') {
       state.practiceSection = el.dataset.value; updatePracticeView();
+    } else if (action === 'practice-page') {
+      const page = Number(el.dataset.value);
+      if (page === state.practicePage) return true;
+      state.practicePage = page;
+      const filter = apiFilter();
+      if (filter) {
+        app.querySelector('.practice-library-head')?.scrollIntoView({ block: 'start' });
+        navigatePath(catalogUrl(filter));
+      }
     } else if (action === 'api-retry') {
       const filter = apiFilter();
       if (filter) void loadCatalog(filter);
@@ -425,6 +493,7 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
   }
 
   function updatePracticeView() {
+    state.practicePage = 1;
     const filter = apiFilter();
     if (filter) {
       const url = catalogUrl(filter);
@@ -471,6 +540,7 @@ export function createPracticeScreen({ state, app, modalRoot, mock, shell, icon,
 
   function refreshFilters() {
     clearTimeout(searchTimer);
+    state.practicePage = 1;
     const filter = apiFilter();
     if (!filter || requests.signal.aborted) return;
     window.history.replaceState(null, '', catalogUrl(filter));

@@ -82,9 +82,15 @@ internal static class VocabularySetEndpoints
         var index = page ?? 1;
         if ((exam is not null && !IsExam(exam)) || !IsPage(index))
             return VocabularyEndpoints.Error(400, "invalid_set_filter", "Bộ lọc bộ từ không hợp lệ.");
-        var rows = await db.Set<VocabularySet>().AsNoTracking()
-            .Where(x => (exam == null || x.Exam == exam) && (!publishedOnly || x.PublishedAt != null))
-            .OrderByDescending(x => x.PublishedAt ?? x.CreatedAt).ThenBy(x => x.Id)
+        const string inspiredPrefix = "IELTS CAM Inspired ";
+        var sets = db.Set<VocabularySet>().AsNoTracking()
+            .Where(x => (exam == null || x.Exam == exam) && (!publishedOnly || x.PublishedAt != null));
+        var ordered = publishedOnly && exam == "ielts"
+            ? sets.OrderByDescending(x => x.Title.StartsWith(inspiredPrefix) ? x.Title.Substring(inspiredPrefix.Length, 2) : "")
+                .ThenBy(x => x.Title.StartsWith(inspiredPrefix) ? x.Title : "")
+                .ThenByDescending(x => x.PublishedAt ?? x.CreatedAt)
+            : sets.OrderByDescending(x => x.PublishedAt ?? x.CreatedAt);
+        var rows = await ordered.ThenBy(x => x.Id)
             .Skip((index - 1) * PageSize).Take(PageSize + 1)
             .Select(x => new VocabularySetSummary(x.Id, x.Exam, x.Title, x.Description, x.Revision, x.Items.Count, x.PublishedAt))
             .ToArrayAsync(ct);
@@ -179,7 +185,7 @@ internal static class VocabularySetEndpoints
     }
 
     private static IQueryable<VocabularyOccurrence> PublishedSources(CatalogDbContext db) =>
-        db.VocabularyOccurrences.AsNoTracking().Where(word => word.TestVersion.PublishedAt != null);
+        db.VocabularyOccurrences.AsNoTracking().Where(word => db.AvailablePracticeVersions.Any(version => version.Id == word.TestVersionId));
 
     internal static IQueryable<VocabularyOccurrence> SetWords(CatalogDbContext db, Guid id) =>
         from item in db.Set<VocabularySetItem>().AsNoTracking()

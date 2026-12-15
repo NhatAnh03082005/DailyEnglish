@@ -22,10 +22,7 @@
   .combined-practice-grid,
   .practice-test-grid { grid-template-columns: 1fr; }
   .compact-option { min-height: 92px; }
-  .refinement-pills.secondary { width: 100%; margin-left: 0; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line); }
-  .refinement-fields,
   .practice-filters { grid-template-columns: 1fr; }
-  .refinement-fields.compact { width: 100%; margin-left: 0; }
   .practice-search { grid-column: auto; }
   .setup-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 8px; }
   .setup-summary > div { padding-inline: 4px; }

@@ -71,11 +71,12 @@ internal static class EtlEndpoints
     }
 
     private static IQueryable<EtlJob> ReviewableJobs(CatalogDbContext db) =>
-        db.Set<EtlJob>().Where(job => job.Fixture != Study4Crawl.BatchJob && job.ContentHash != null);
+        db.Set<EtlJob>().Where(job => job.Fixture != Study4Crawl.BatchJob &&
+            job.Fixture != EtlSources.WikibooksJob && job.ContentHash != null);
 
     private static async Task<IResult> ListJobs(string? source, CatalogDbContext db, CancellationToken ct)
     {
-        var jobs = db.Set<EtlJob>().AsNoTracking();
+        var jobs = db.Set<EtlJob>().AsNoTracking().Where(job => job.Fixture != EtlSources.WikibooksJob);
         jobs = source switch
         {
             "study4" => jobs.Where(job => job.Fixture.StartsWith("study4-")),
@@ -181,8 +182,9 @@ internal static class EtlEndpoints
     private static async Task<IResult> Queue(string fixture, Guid? replayOfJobId, string? sourceUrl, HttpContext context,
         CatalogDbContext db, CancellationToken ct)
     {
+        if (fixture == EtlSources.WikibooksJob) return Results.NotFound();
         if (!context.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment() &&
-            fixture is not (EtlSources.WikibooksJob or Study4Crawl.BatchJob or EtlSources.DolCollectionUrlJob) &&
+            fixture is not (Study4Crawl.BatchJob or EtlSources.DolCollectionUrlJob) &&
             EtlSources.Staging(fixture)?.Host is null)
             return Results.BadRequest(new { code = "fixture_disabled", message = "Môi trường này chỉ nhận nguồn đã được cấp quyền." });
 
@@ -197,7 +199,7 @@ internal static class EtlEndpoints
     private static async Task<IResult> Detail(Guid id, CatalogDbContext db, CancellationToken ct)
     {
         var job = await db.Set<EtlJob>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        if (job is null) return Results.NotFound();
+        if (job is null || job.Fixture == EtlSources.WikibooksJob) return Results.NotFound();
         var collectionTests = job.Status == "discovered"
             ? await (job.Fixture == EtlSources.DolCollectionUrlJob
                 ? db.Set<EtlJob>().Where(test => test.Study4BatchId == job.Id)
@@ -249,6 +251,7 @@ internal static class EtlEndpoints
         var rows = await db.Set<EtlJob>().FromSqlInterpolated($"""
             SELECT * FROM etl_jobs
             WHERE "Fixture" <> {Study4Crawl.BatchJob}
+              AND "Fixture" <> {EtlSources.WikibooksJob}
               AND ("Fixture" <> {Study4Crawl.TestJob} OR "Study4CaptureId" IS NOT NULL OR "ReplayOfJobId" IS NOT NULL)
               AND (("Status" = 'queued' AND "AvailableAt" <= {now})
                 OR ("Status" = 'running' AND "LeaseUntil" <= {now} AND "Attempts" < {MaxAttempts}))

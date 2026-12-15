@@ -41,10 +41,9 @@ export type DemoOptions = {
   practiceQuestionType?: string;
   miniPart?: string;
   catalogSearch?: string;
-  catalogCollection?: string;
   catalogStatus?: string;
   catalogSort?: string;
-  catalogSavedOnly?: boolean;
+  catalogPage?: number;
   attemptId?: string;
   practiceApi?: boolean;
   backendHome?: boolean;
