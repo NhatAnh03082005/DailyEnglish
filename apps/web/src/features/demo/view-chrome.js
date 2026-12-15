@@ -1,3 +1,5 @@
+import { footerGroups, footerTagline } from '@/features/navigation/footer-links';
+
 const icons = {
   home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5M9 20v-6h6v6"/>',
   file: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
@@ -76,7 +78,18 @@ return function shell(content, pageClass = '') {
       </div>`}
     </header>
     <main class="page ${pageClass}"><div class="page-inner">${content}</div></main>
-    <footer class="site-footer"><button class="brand btn-ghost" data-route="home"><span class="brand-mark">D</span><span>DailyEnglish</span></button><p>Luyện đúng trọng tâm. Tiến bộ mỗi ngày.</p><div><button data-route="toeic">TOEIC</button><button data-route="ielts">IELTS</button><button data-route="vocab">Từ vựng</button>${options.viewer?.role === "admin" ? '<button data-route="admin">ETL</button>' : ''}</div></footer>
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <div class="site-footer-brand">
+          <a class="brand" href="/" data-route="home" aria-label="Về trang chủ DailyEnglish"><span class="brand-mark" aria-hidden="true">D</span><span>Daily<span class="brand-sub">English</span></span></a>
+          <p>${footerTagline}</p>
+        </div>
+        ${footerGroups.map(({ title, links }) => `<nav class="site-footer-group" aria-label="${title}">
+          <h2>${title}</h2>
+          <ul>${links.map(({ label, href, screen }) => `<li><a href="${href}" data-route="${screen}">${label}</a></li>`).join('')}</ul>
+        </nav>`).join('')}
+      </div>
+    </footer>
     <nav class="mobile-nav">
       <button class="mobile-link ${r === 'home' ? 'active' : ''}" data-route="home">${icon('home',20)}<span>Trang chủ</span></button>
       <button class="mobile-link ${['practice','toeic','ielts'].includes(r) ? 'active' : ''}" data-route="practice">${icon('file',20)}<span>Luyện đề</span></button>

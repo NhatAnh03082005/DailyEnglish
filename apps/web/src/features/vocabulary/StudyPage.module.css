@@ -24,9 +24,6 @@
 .shell :global(.topbar) .stat { display: inline-flex; gap: 4px; }
 .stat svg { width: 18px; height: 18px; flex: none; }
 .shell .statUnit { display: inline; }
-.shell .footer a { color: inherit; }
-.footer > div { flex-wrap: wrap; }
-.footer > div a { display: inline-flex; padding: 8px 10px; }
 .shell :global(.mistakes-page) article[id^="question-"] { scroll-margin-top: calc(var(--header-h) + 16px); }
 
 @media (max-width: 900px) {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SiteFooter } from "@/features/navigation/SiteFooter";
 import { Brand } from "@/shared/ui/Brand";
 import { Icon } from "@/shared/ui/Icon";
 import { routes } from "@/shared/lib/routes";
@@ -22,12 +23,7 @@ export function StudyPage({ viewer, active, children, xp, stats, pageClass = "" 
       <StudyAccount viewer={viewer} xp={xp} stats={stats} />
     </header>
     <main className={`page ${active === "progress" ? "profile-progress-page" : ""} ${pageClass}`}><div className="page-inner">{children}</div></main>
-    <footer className={`site-footer ${styles.footer}`}>
-      <Brand /><p>Luyện đúng trọng tâm. Tiến bộ mỗi ngày.</p>
-      <div><Link href={routes.practicePart5}>TOEIC</Link><Link href="/app/practice?exam=ielts">IELTS</Link>
-        <Link href={routes.vocabulary}>Từ vựng</Link>{viewer.role === "admin" && <Link href={routes.adminEtl}>ETL</Link>}
-      </div>
-    </footer>
+    <SiteFooter />
     <nav className="mobile-nav" aria-label="Điều hướng trên điện thoại">
       <Link className="mobile-link" href="/"><Icon name="home" /><span>Trang chủ</span></Link>
       <Link className={`mobile-link ${active === "practice" ? "active" : ""}`} href={routes.practicePart5}><Icon name="file" /><span>Luyện đề</span></Link>

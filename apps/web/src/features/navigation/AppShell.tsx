@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { logoutAction } from "@/features/auth/actions";
 import { AppNavigation } from "@/features/navigation/AppNavigation";
+import { SiteFooter } from "@/features/navigation/SiteFooter";
 import type { Session } from "@/shared/auth/session";
 import { routes } from "@/shared/lib/routes";
 import { Brand } from "@/shared/ui/Brand";
@@ -39,7 +40,7 @@ export function AppShell({ children, session }: AppShellProps) {
         </div>
       </header>
       <main className="page"><div className="page-inner">{children}</div></main>
-      <footer className="site-footer"><Brand /><div><Link href={routes.practicePart5}>TOEIC</Link><Link href="/app/practice?exam=ielts">IELTS</Link><Link href={routes.vocabulary}>Từ vựng</Link></div></footer>
+      <SiteFooter />
       <AppNavigation mobile />
     </div>
   );
